@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Les tests visent le build servi par Wrangler : ils vérifient les en-têtes de public/_headers
-// tels que Cloudflare les appliquera, CSP comprise.
+// Les tests visent le build servi par Wrangler comme Cloudflare Pages le servira :
+// en-têtes de public/_headers (CSP comprise) et retour vers index.html.
 const port = '8787';
 
 export default defineConfig({
@@ -11,7 +11,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npm run build && npx wrangler dev --port ${port}`,
+    command: `npm run build && npx wrangler pages dev dist --port ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     env: { WRANGLER_SEND_METRICS: 'false' },
