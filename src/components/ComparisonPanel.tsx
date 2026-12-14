@@ -79,7 +79,7 @@ export function ComparisonPanel({ item, queue, settings, downloadName }: Props) 
       <div className="panel-actions">
         {output && (
           <a className="button button--primary" href={output.url} download={downloadName}>
-            Télécharger {downloadName}
+            Télécharger l’image
           </a>
         )}
         <a className="button" href={listHash}>

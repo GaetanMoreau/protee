@@ -177,7 +177,7 @@ test('compare avant et après, au clavier, avec des réglages propres à l’ima
   await expect(page.getByRole('radio', { name: 'PNG' })).toBeDisabled();
   await page.getByRole('checkbox', { name: 'Réglages propres à cette image' }).check();
   await page.getByRole('radio', { name: 'PNG' }).check();
-  await expect(page.getByRole('link', { name: 'Télécharger source.png' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Télécharger l’image' })).toHaveAttribute('download', 'source.png');
 
   await page.getByRole('link', { name: 'Retour à la liste' }).click();
   await expect(page.getByRole('link', { name: 'Comparer source.png' })).toBeFocused();

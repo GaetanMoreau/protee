@@ -47,7 +47,7 @@ test('sur téléphone : ajout par bouton, réglages repliés, zip en bas de l’
 
   // Toute la ligne ouvre la comparaison, d'où l'image se télécharge.
   await page.getByRole('link', { name: 'Comparer source.png' }).click();
-  await expect(page.getByRole('link', { name: 'Télécharger source.avif' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Télécharger l’image' })).toHaveAttribute('download', 'source.avif');
   await expectTouchTargets(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
