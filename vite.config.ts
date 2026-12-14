@@ -39,7 +39,8 @@ export default defineConfig({
       },
       workbox: {
         // L'application et le redimensionnement (190 ko) sont gardés d'emblée. Les encodeurs, eux,
-        // ne sont téléchargés qu'au premier usage de leur format (3,5 Mo pour l'AVIF).
+        // ne sont téléchargés qu'au premier usage de leur format (3,5 Mo pour l'AVIF), et le lecteur
+        // HEIC (1,5 Mo) qu'au premier HEIC, dans un navigateur qui ne sait pas le lire.
         globPatterns: [
           '**/*.{js,css,html,svg,png,woff2,webmanifest}',
           'assets/{squoosh_resize,squooshhqx,jsquash_magic_kernel}_bg-*.wasm',
@@ -50,7 +51,7 @@ export default defineConfig({
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('.wasm'),
             handler: 'CacheFirst',
-            // Une version par format suffit ; les anciennes, d'un déploiement précédent, s'en vont.
+            // Une version par module suffit ; les anciennes, d'un déploiement précédent, s'en vont.
             options: { cacheName: encoderCache, expiration: { maxEntries: 8 } },
           },
         ],

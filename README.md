@@ -16,7 +16,7 @@ En développement.
 
 Ce qui marche aujourd'hui :
 
-- plusieurs images à la fois, en JPEG, PNG, WebP, AVIF ou GIF (première image seulement), avec file d'attente, progression et annulation ;
+- plusieurs images à la fois, en JPEG, PNG, WebP, AVIF, GIF (première image seulement) ou HEIC (photos d'iPhone), avec file d'attente, progression et annulation ;
 - quatre formats de sortie : AVIF, WebP, JPEG (MozJPEG) et PNG optimisé (Oxipng), avec qualité réglable pour les trois premiers ;
 - redimensionnement par largeur ou hauteur maximale, proportions gardées ;
 - orientation des photos de téléphone respectée ;
@@ -45,7 +45,7 @@ Un test de bout en bout fait le même contrôle à chaque modification : il trai
 
 ### Hors ligne
 
-Une fois la page chargée, un service worker garde l'application sur l'appareil : elle s'ouvre et fonctionne sans connexion, et peut s'installer comme une application. Chaque encodeur est gardé la première fois que son format sert ; un format jamais choisi doit être téléchargé une fois, en ligne. Hors ligne, la page indique les formats disponibles.
+Une fois la page chargée, un service worker garde l'application sur l'appareil : elle s'ouvre et fonctionne sans connexion, et peut s'installer comme une application. Chaque encodeur est gardé la première fois que son format sert, et le lecteur HEIC après une première photo HEIC ; un format jamais choisi doit être téléchargé une fois, en ligne. Hors ligne, la page indique les formats disponibles.
 
 Une nouvelle version prend la main quand tous les onglets de Proteus ont été fermés, jamais au milieu d'un traitement.
 
@@ -53,7 +53,7 @@ Une nouvelle version prend la main quand tous les onglets de Proteus ont été f
 
 Par défaut, le fichier produit ne contient aucune métadonnée : le réencodage repart des pixels, donc la position GPS, la date et l'appareil disparaissent. Décocher « Retirer la position GPS et les autres métadonnées » recopie le bloc EXIF d'origine dans le fichier produit (JPEG, WebP et PNG ; l'encodeur AVIF ne l'écrit pas).
 
-Avant le traitement, Proteus lit l'EXIF des JPEG, PNG et WebP reçus pour signaler les photos qui contiennent une position GPS. Celui des AVIF reçus n'est pas lu : leur position n'est pas signalée, mais elle est toujours retirée, puisque le réencodage repart des pixels et que leur EXIF n'est jamais recopié.
+Avant le traitement, Proteus lit l'EXIF des JPEG, PNG, WebP et HEIC reçus pour signaler les photos qui contiennent une position GPS. Celui des AVIF reçus n'est pas lu : leur position n'est pas signalée, mais elle est toujours retirée, puisque le réencodage repart des pixels et que leur EXIF n'est jamais recopié.
 
 ## Modèle de menace
 
@@ -63,7 +63,7 @@ Contre quoi :
 
 - **Envoi des images.** Aucun serveur ne reçoit de fichier, et la CSP (`connect-src 'self'`, `form-action 'none'`) empêche la page de joindre un autre domaine. Le test de bout en bout le vérifie à chaque modification.
 - **Code injecté.** La CSP n'autorise que les scripts, styles et polices du site : ni script en ligne, ni domaine extérieur, ni affichage dans le cadre d'un autre site (`frame-ancestors 'none'`). Les noms de fichiers et les métadonnées sont affichés comme du texte, jamais interprétés comme du HTML.
-- **Dépendances piégées.** Peu de dépendances à l'exécution (React, jSquash, fflate, les polices), versions figées par `package-lock.json`. npm refuse toute version publiée depuis moins de 7 jours (`min-release-age` dans `.npmrc`), et Dependabot attend le même délai avant de proposer une mise à jour. Les actions GitHub sont épinglées par empreinte, et chaque modification passe par Semgrep et Gitleaks.
+- **Dépendances piégées.** Peu de dépendances à l'exécution (React, jSquash, fflate, libheif-js, les polices), versions figées par `package-lock.json`. npm refuse toute version publiée depuis moins de 7 jours (`min-release-age` dans `.npmrc`), et Dependabot attend le même délai avant de proposer une mise à jour. Les actions GitHub sont épinglées par empreinte, et chaque modification passe par Semgrep et Gitleaks.
 - **Scripts d'installation.** `ignore-scripts=true` dans `.npmrc` : un paquet ne peut rien exécuter pendant `npm ci`.
 - **Métadonnées.** Retirées par défaut du fichier produit, avec un signalement des photos qui contiennent une position GPS.
 
@@ -80,6 +80,7 @@ Pour signaler une faille : [SECURITY.md](SECURITY.md).
 
 - Interface en React et TypeScript, construite avec Vite.
 - Décodage par le navigateur, puis redimensionnement et encodage avec [jSquash](https://github.com/jamsinclair/jSquash), des encodeurs compilés en WebAssembly.
+- HEIC : Safari le décode lui-même. Les autres navigateurs ne savent pas le lire ; Proteus passe alors par [libheif](https://github.com/strukturag/libheif), compilé en WebAssembly par [libheif-js](https://github.com/catdad-experiments/libheif-js). Ce module pèse 1,5 Mo (500 ko compressé) et n'est téléchargé qu'au premier HEIC, puis gardé pour le hors ligne. La rotation enregistrée dans le fichier est appliquée, et seule l'image principale est lue.
 - Tout le traitement se fait dans des Web Workers, jusqu'à quatre images à la fois : l'interface ne gèle pas pendant l'encodage.
 - Chaque encodeur n'est téléchargé que la première fois que son format est choisi, puis gardé pour le hors ligne ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/) et Workbox).
 - Les en-têtes COOP et COEP isolent la page, ce qui permet à AVIF et Oxipng d'utiliser plusieurs cœurs. Sans eux, ils fonctionnent sur un seul, et la page prévient que l'encodage sera plus lent.
@@ -103,6 +104,8 @@ npm run preview    # le build avec les en-têtes de production, pour essayer à 
 ## Licence
 
 [MIT](LICENSE)
+
+Le lecteur HEIC, libheif et son décodeur HEVC libde265, est sous licence [LGPL-3.0](https://github.com/strukturag/libheif/blob/master/COPYING). Il reste un fichier à part (`libheif-*.wasm`), chargé à la demande et remplaçable ; ses sources sont celles de [libheif-js](https://github.com/catdad-experiments/libheif-js).
 
 Photos des captures, toutes dans le domaine public ([CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr)), sur Wikimedia Commons :
 

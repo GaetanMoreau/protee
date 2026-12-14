@@ -1,7 +1,7 @@
 import { processInWorker, ProcessingError } from '../processing/client.ts';
 import type { Size } from '../processing/dimensions.ts';
 import { readMetadata, type PhotoMetadata } from '../processing/exif.ts';
-import { acceptedInputTypes, outputFormats, outputName, type OutputFormat } from '../processing/formats.ts';
+import { isAcceptedInput, outputFormats, outputName, type OutputFormat } from '../processing/formats.ts';
 import type { Progress } from '../processing/pipeline.ts';
 import type { ErrorKind } from '../processing/worker.ts';
 
@@ -61,7 +61,7 @@ const jpegHeaderBytes = 256 * 1024;
 export const settleDelay = 300;
 
 const messages: Record<Exclude<ErrorKind, 'offline'> | 'unsupported', string> = {
-  unsupported: 'Format non pris en charge : seulement JPEG, PNG, WebP, AVIF et GIF.',
+  unsupported: 'Format non pris en charge : seulement JPEG, PNG, WebP, AVIF, GIF et HEIC.',
   memory: 'Image trop grande pour la mémoire de ce navigateur.',
   unreadable: 'Image illisible : le fichier est peut-être abîmé.',
   other: 'La conversion a échoué',
@@ -133,8 +133,7 @@ export class Queue {
     this.setSettings(settings);
     const added = [...files].map((file): Item => {
       const id = this.#nextId++;
-      // Un type vide (extension inconnue du système) est tenté quand même : le décodeur tranchera.
-      if (file.type !== '' && !acceptedInputTypes.includes(file.type)) {
+      if (!isAcceptedInput(file)) {
         const error = { kind: 'unsupported', message: messages.unsupported } as const;
         return { id, file, preview: undefined, gps: undefined, reduced: false, override: undefined, state: { kind: 'error', error } };
       }
@@ -253,19 +252,29 @@ export class Queue {
             size: { width: result.width, height: result.height },
             settings,
           };
-          this.#update(id, (current) => ({ ...current, state: { kind: 'done', output } }));
+          // Un HEIC que le navigateur ne sait pas afficher reçoit un aperçu, pour la vignette et la comparaison.
+          const preview = result.preview ? URL.createObjectURL(result.preview) : undefined;
+          this.#update(id, (current) => {
+            if (preview && current.preview) URL.revokeObjectURL(current.preview);
+            return { ...current, preview: preview ?? current.preview, state: { kind: 'done', output } };
+          });
         },
         (error: unknown) => {
           if (signal.aborted) return;
           const kind = error instanceof ProcessingError ? error.kind : 'other';
           const detail = error instanceof Error ? error.message : String(error);
-          const message =
-            kind === 'offline'
-              ? `Hors ligne : l’encodeur ${outputFormats[format].label} n’est pas encore sur cet appareil. Il se télécharge une fois, en ligne.`
-              : kind === 'other'
-                ? `${messages.other} : ${detail}.`
-                : messages[kind];
-          this.#update(id, (current) => ({ ...current, state: { kind: 'error', error: { kind, message } } }));
+          this.#update(id, (current) => {
+            // Pendant la lecture, seul le lecteur HEIC se télécharge ; ensuite, c'est l'encodeur.
+            const reading = current.state.kind === 'working' && current.state.progress.stage === 'decode';
+            const missing = reading ? 'le lecteur HEIC' : `l’encodeur ${outputFormats[format].label}`;
+            const message =
+              kind === 'offline'
+                ? `Hors ligne : ${missing} n’est pas encore sur cet appareil. Il se télécharge une fois, en ligne.`
+                : kind === 'other'
+                  ? `${messages.other} : ${detail}.`
+                  : messages[kind];
+            return { ...current, state: { kind: 'error', error: { kind, message } } };
+          });
         },
       )
       .finally(() => {

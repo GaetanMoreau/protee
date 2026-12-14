@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { formatSize } from '../format.ts';
-import { outputFormats } from '../processing/formats.ts';
+import { inputLabel, outputFormats } from '../processing/formats.ts';
 import { settingsFor, shownOutput, type Item, type Settings } from '../queue/queue.ts';
 import { useElementSize } from '../useElementSize.ts';
 import { describeState } from './status.ts';
@@ -10,13 +10,6 @@ type Mode = 'slider' | 'sides';
 
 const modes: Record<Mode, string> = { slider: 'Curseur', sides: 'Côte à côte' };
 const zoomSteps = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 8];
-const inputLabels: Record<string, string> = {
-  'image/jpeg': 'JPEG',
-  'image/png': 'PNG',
-  'image/webp': 'WebP',
-  'image/avif': 'AVIF',
-  'image/gif': 'GIF',
-};
 
 interface Props {
   item: Item;
@@ -70,7 +63,7 @@ export function Comparison({ item, settings }: Props) {
   );
   const beforeLabel = (
     <span className="compare-label">
-      <span className="compare-label-word">Avant</span> · {inputLabels[file.type] ?? 'Fichier'} · {formatSize(file.size)}
+      <span className="compare-label-word">Avant</span> · {inputLabel(file) ?? 'Fichier'} · {formatSize(file.size)}
     </span>
   );
   const after = output && (

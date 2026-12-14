@@ -11,7 +11,7 @@ import { Header } from './Header.tsx';
 import { uniqueNames } from './processing/formats.ts';
 import { isDone, type Settings } from './queue/queue.ts';
 import { useQueue } from './queue/useQueue.ts';
-import { useCachedFormats, useOnline } from './offline.ts';
+import { useCachedModules, useOnline } from './offline.ts';
 import { comparedId, useHash } from './route.ts';
 import { useFileDrop } from './useFileDrop.ts';
 import './styles/layout.css';
@@ -30,7 +30,7 @@ export function App() {
   const hash = useHash();
   const compared = items.find((item) => item.id === comparedId(hash));
   const online = useOnline();
-  const cachedFormats = useCachedFormats(online);
+  const cachedModules = useCachedModules(online);
 
   // Un même nom pour la ligne et dans le zip : `photo.webp`, `photo-2.webp`…
   const downloadNames = useMemo(() => {
@@ -76,7 +76,7 @@ export function App() {
             {/* Réglages entre l'ajout et la liste : sur téléphone, ils s'affichent dans cet ordre. */}
             <div className="intake">
               <Dropzone onFiles={(files) => { queue.add(files, settings); }} />
-              {items.length === 0 && (online ? <Commitments /> : <OfflineNotice cached={cachedFormats} />)}
+              {items.length === 0 && (online ? <Commitments /> : <OfflineNotice cached={cachedModules} />)}
             </div>
             <SettingsPanel
               settings={settings}

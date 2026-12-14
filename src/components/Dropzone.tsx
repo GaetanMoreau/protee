@@ -1,4 +1,4 @@
-import { acceptedInputTypes } from '../processing/formats.ts';
+import { acceptAttribute } from '../processing/formats.ts';
 import '../styles/dropzone.css';
 
 interface Props {
@@ -11,7 +11,7 @@ export function Dropzone({ onFiles }: Props) {
     <label className="dropzone">
       <span className="dropzone-title">Déposez vos images</span>
       <span className="dropzone-hint">
-        ou <span className="dropzone-link">choisissez des fichiers</span> · JPEG, PNG, WebP, AVIF, GIF
+        ou <span className="dropzone-link">choisissez des fichiers</span> · JPEG, PNG, WebP, AVIF, GIF, HEIC
       </span>
       {/* Sur téléphone, pas de glisser-déposer : un bouton, à la place des deux lignes précédentes. */}
       <span className="dropzone-button">+ Ajouter des images</span>
@@ -19,7 +19,7 @@ export function Dropzone({ onFiles }: Props) {
         className="visually-hidden"
         type="file"
         multiple
-        accept={acceptedInputTypes.join(',')}
+        accept={acceptAttribute}
         onChange={(event) => {
           const { files } = event.currentTarget;
           if (files?.length) onFiles(files);

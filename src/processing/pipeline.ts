@@ -19,6 +19,8 @@ export interface ProcessResult {
   source: Size;
   width: number;
   height: number;
+  /** Original que le navigateur ne sait pas afficher (HEIC hors Safari) : ses pixels en PNG, sans perte. */
+  preview?: Blob | undefined;
 }
 
 export type Progress = { stage: 'decode' } | { stage: 'resize' | 'encode'; source: Size; output: Size };
@@ -30,7 +32,7 @@ export async function processImage(
 ): Promise<ProcessResult> {
   const { format } = options;
   onProgress({ stage: 'decode' });
-  const { image: decoded, source } = await decode(file, {
+  const { image: decoded, source, displayable } = await decode(file, {
     background: outputFormats[format].alpha ? undefined : 'white',
     maxPixels: options.maxPixels,
   });
@@ -43,7 +45,14 @@ export async function processImage(
   if (options.exif && outputFormats[format].metadata) {
     data = embedExif(new Uint8Array(data), format, options.exif, size).buffer as ArrayBuffer;
   }
-  return { data, source, width: image.width, height: image.height };
+  const preview = displayable ? undefined : await png(decoded);
+  return { data, source, width: image.width, height: image.height, preview };
+}
+
+async function png(image: ImageData): Promise<Blob> {
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  canvas.getContext('2d')?.putImageData(image, 0, 0);
+  return canvas.convertToBlob({ type: 'image/png' });
 }
 
 async function resize(image: ImageData, size: Size): Promise<ImageData> {

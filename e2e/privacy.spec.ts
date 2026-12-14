@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const source = 'src/processing/fixtures/source.png';
 const gpsPhoto = 'src/processing/fixtures/gps.jpg';
+const heicPhoto = 'src/processing/fixtures/gps.heic';
 
 function fileInput(page: Page) {
   return page.getByLabel(/Déposez vos images/);
@@ -52,6 +54,20 @@ test('aucune requête ne quitte le site pendant un traitement complet', async ({
     await expect(page.getByRole('link', { name: `Télécharger gps.${extension}` })).toBeVisible();
   }
 
+  // Un HEIC, que Chromium ne lit pas : décodé par libheif, téléchargé depuis le site à ce moment-là.
+  // Type vide, comme souvent sous Windows : l'extension suffit à l'accepter.
+  await page.getByRole('radio', { name: 'WebP' }).check();
+  await fileInput(page).setInputFiles({ name: 'iphone.heic', mimeType: '', buffer: readFileSync(heicPhoto) });
+  await expect(page.getByRole('link', { name: 'Télécharger iphone.webp' })).toBeVisible();
+  await expect(page.getByText('5 photos contiennent une position GPS.')).toBeVisible();
+  await page.getByRole('link', { name: 'Comparer iphone.heic' }).click();
+  await expect(page.getByText(/Avant · HEIC/)).toBeVisible();
+  // L'original s'affiche quand même, debout : l'aperçu PNG remplace le fichier que Chromium ne lit pas.
+  const before = page.getByRole('img', { name: 'Avant : iphone.heic' });
+  await expect(before).toBeVisible();
+  expect(await before.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([16, 32]);
+  await page.getByRole('link', { name: 'Retour à la liste' }).click();
+
   await page.getByRole('link', { name: 'Comparer gps.jpg' }).first().click();
   await expect(page.getByRole('img', { name: /^Après/ })).toBeVisible();
   await page.getByRole('link', { name: 'Retour à la liste' }).click();
@@ -75,9 +91,10 @@ test('fonctionne hors ligne une fois chargée, avec les encodeurs déjà utilis�
   await page.reload();
   await expect(page.getByRole('status').filter({ hasText: 'Hors ligne · tout fonctionne' })).toBeVisible();
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
-  const formats = page.getByRole('list', { name: 'Formats de sortie hors ligne' });
+  const formats = page.getByRole('list', { name: 'Formats hors ligne' });
   await expect(formats.getByText('WebP ✓ disponible')).toBeVisible();
   await expect(formats.getByText('JPEG · à télécharger en ligne')).toBeVisible();
+  await expect(formats.getByText('Lecture HEIC · à télécharger en ligne')).toBeVisible();
 
   // Redimensionnement compris : ses fichiers sont gardés dès la première visite.
   await page.getByLabel('Largeur maximale').fill('16');

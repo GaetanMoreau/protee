@@ -1,5 +1,7 @@
+import { ascii, concat, dataView, encodeAscii } from './bytes.ts';
 import type { Size } from './dimensions.ts';
 import type { OutputFormat } from './formats.ts';
+import { heicExif, isHeic } from './heif.ts';
 
 /** Bloc EXIF d'une photo, prêt à recopier, et présence d'une position GPS. */
 export interface PhotoMetadata {
@@ -11,7 +13,7 @@ export interface PhotoMetadata {
 const exifPrefix = 'Exif\0\0';
 const tags = { orientation: 0x0112, gpsInfo: 0x8825, gpsLatitude: 0x0002, gpsLongitude: 0x0004 };
 
-/** Lit l'EXIF d'un JPEG, d'un PNG ou d'un WebP. Absent ou illisible : undefined. */
+/** Lit l'EXIF d'un JPEG, d'un PNG, d'un WebP ou d'un HEIC. Absent ou illisible : undefined. */
 export function readMetadata(bytes: Uint8Array): PhotoMetadata | undefined {
   const tiff = findExif(bytes);
   if (!tiff) return undefined;
@@ -88,6 +90,7 @@ function findExif(bytes: Uint8Array): Uint8Array | undefined {
     // Certains logiciels gardent le préfixe du JPEG dans le bloc WebP.
     return data && ascii(data, 0, 6) === exifPrefix ? data.subarray(6) : data;
   }
+  if (isHeic(bytes)) return heicExif(bytes);
   return undefined;
 }
 
@@ -211,26 +214,4 @@ function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) crc = (crcTable[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
-}
-
-function dataView(bytes: Uint8Array): DataView {
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-}
-
-function ascii(bytes: Uint8Array, start: number, end: number): string {
-  return String.fromCharCode(...bytes.subarray(start, end));
-}
-
-function encodeAscii(text: string): Uint8Array {
-  return Uint8Array.from(text, (c) => c.charCodeAt(0));
-}
-
-function concat(...parts: Uint8Array[]): Uint8Array {
-  const result = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-  let offset = 0;
-  for (const part of parts) {
-    result.set(part, offset);
-    offset += part.length;
-  }
-  return result;
 }

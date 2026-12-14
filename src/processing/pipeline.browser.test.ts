@@ -6,6 +6,7 @@ import { outputFormats, type OutputFormat } from './formats.ts';
 import { processImage } from './pipeline.ts';
 import avifUrl from './fixtures/source.avif?url';
 import gifUrl from './fixtures/source.gif?url';
+import heicUrl from './fixtures/gps.heic?url';
 import gpsUrl from './fixtures/gps.jpg?url';
 import jpegUrl from './fixtures/source.jpg?url';
 import pngUrl from './fixtures/source.png?url';
@@ -136,6 +137,37 @@ describe('métadonnées', () => {
     const photo = await gpsPhoto();
     const result = await processImage(photo.blob, { format: 'avif', quality: 90, exif: photo.upright });
     expect(contains(new Uint8Array(result.data), photo.upright.subarray(0, 40))).toBe(false);
+  });
+});
+
+// Chromium ne lit pas le HEIC : ces tests passent par le repli, libheif en WebAssembly.
+describe('HEIC', () => {
+  it('lit l’image principale, debout (rotation irot), avec un aperçu que le navigateur sait afficher', async () => {
+    const result = await processImage(await load(heicUrl), { format: 'png', quality: 75 });
+    const image = await pixels(result.data, 'png');
+    expect([image.width, image.height]).toEqual([16, 32]);
+    expect(colorAt(image, 8, 4)).toBe('rouge');
+    expect(colorAt(image, 8, 27)).toBe('bleu');
+    if (!result.preview) throw new Error('Aperçu absent');
+    const preview = (await decode(result.preview)).image;
+    expect([preview.width, preview.height]).toEqual([16, 32]);
+    expect(colorAt(preview, 8, 4)).toBe('rouge');
+  });
+
+  it('repère la position GPS et recopie l’EXIF, orientation remise à 1', async () => {
+    const bytes = new Uint8Array(await (await load(heicUrl)).arrayBuffer());
+    const metadata = readMetadata(bytes);
+    expect(metadata?.gps).toBe(true);
+    const result = await processImage(new Blob([bytes]), { format: 'jpeg', quality: 90, exif: metadata?.exif });
+    expect(readMetadata(new Uint8Array(result.data))?.gps).toBe(true);
+    // Relue par le navigateur, qui applique l'orientation EXIF : pixels tournés une seule fois.
+    const image = await pixels(result.data, 'jpeg');
+    expect([image.width, image.height]).toEqual([16, 32]);
+    expect(colorAt(image, 8, 4)).toBe('rouge');
+  });
+
+  it('n’a pas besoin d’aperçu pour un format que le navigateur affiche', async () => {
+    expect((await processImage(await load(jpegUrl), { format: 'png', quality: 75 })).preview).toBeUndefined();
   });
 });
 

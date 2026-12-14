@@ -9,7 +9,36 @@ export const outputFormats = {
 
 export type OutputFormat = keyof typeof outputFormats;
 
-export const acceptedInputTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
+/** Formats lus, par type MIME. */
+export const inputFormats: Readonly<Record<string, string>> = {
+  'image/jpeg': 'JPEG',
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
+  'image/avif': 'AVIF',
+  'image/gif': 'GIF',
+  'image/heic': 'HEIC',
+  'image/heif': 'HEIF',
+};
+
+// Le type d'un HEIC est souvent vide ou générique (Windows, Chrome) : l'extension le reconnaît.
+const heifExtensions: Readonly<Record<string, string>> = { '.heic': 'HEIC', '.heif': 'HEIF' };
+
+/**
+ * Valeur de l'attribut accept : chaque type en toutes lettres, sans joker image/*. Safari convertit
+ * tout fichier dont le type n'y figure pas exactement vers le premier type listé (bug WebKit 303803) :
+ * avec le HEIC listé, une photo d'iPhone arrive telle quelle, sans passer par un JPEG intermédiaire.
+ */
+export const acceptAttribute = [...Object.keys(inputFormats), ...Object.keys(heifExtensions)].join(',');
+
+/** Libellé du format d'un fichier reçu : par son type, sinon par son extension. */
+export function inputLabel(file: { name: string; type: string }): string | undefined {
+  return inputFormats[file.type] ?? heifExtensions[splitExtension(file.name)[1].toLowerCase()];
+}
+
+/** Un type vide (extension inconnue du système) est tenté quand même : le décodeur tranchera. */
+export function isAcceptedInput(file: { name: string; type: string }): boolean {
+  return file.type === '' || inputLabel(file) !== undefined;
+}
 
 export function outputName(inputName: string, format: OutputFormat): string {
   const [base] = splitExtension(inputName);
