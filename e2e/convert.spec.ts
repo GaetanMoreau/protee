@@ -1,6 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { expect, test, type Download, type Page } from '@playwright/test';
+import { unzipSync } from 'fflate';
+import { readMetadata } from '../src/processing/exif.ts';
 
 const source = 'src/processing/fixtures/source.png';
+const gpsPhoto = 'src/processing/fixtures/gps.jpg';
 const encoderFiles = { JPEG: 'mozjpeg_enc', WebP: 'webp_enc', AVIF: 'avif_enc', PNG: 'squoosh_oxipng' };
 const extensions = { JPEG: 'jpg', WebP: 'webp', AVIF: 'avif', PNG: 'png' };
 // Versions multicœurs, possibles parce que la page est isolée (COOP et COEP).
@@ -9,11 +13,12 @@ const multithreaded: Partial<Record<keyof typeof encoderFiles, string>> = {
   PNG: 'workerHelpers',
 };
 
-async function convert(page: Page, format: keyof typeof encoderFiles) {
-  await page.getByLabel(/^Image/).setInputFiles(source);
-  await page.getByLabel('Format de sortie').selectOption({ label: format });
-  await page.getByRole('button', { name: 'Convertir' }).click();
-  await expect(page.getByRole('status')).toContainText('Terminé : 32 × 16 px');
+function fileInput(page: Page) {
+  return page.getByLabel(/Déposez vos images/);
+}
+
+async function bytesOf(download: Download): Promise<Uint8Array> {
+  return readFileSync(await download.path());
 }
 
 for (const format of Object.keys(encoderFiles) as (keyof typeof encoderFiles)[]) {
@@ -26,18 +31,109 @@ for (const format of Object.keys(encoderFiles) as (keyof typeof encoderFiles)[])
     page.on('request', (request) => requested.push(request.url()));
 
     await page.goto('/');
-    await convert(page, format);
+    await page.getByRole('radio', { name: format }).check();
+    await fileInput(page).setInputFiles(source);
 
+    const link = page.getByRole('link', { name: `Télécharger source.${extensions[format]}` });
     const downloading = page.waitForEvent('download');
-    await page.getByRole('link', { name: `Télécharger source.${extensions[format]}` }).click();
+    await link.click();
     expect((await downloading).suggestedFilename()).toBe(`source.${extensions[format]}`);
+    await expect(page.getByText('32 × 16', { exact: true })).toBeVisible();
 
     for (const [other, file] of Object.entries(encoderFiles)) {
       expect(requested.some((url) => url.includes(file)), `encodeur ${other} chargé`).toBe(other === format);
     }
     const threadedFile = multithreaded[format];
     if (threadedFile) expect(requested.some((url) => url.includes(threadedFile)), 'version multicœurs').toBe(true);
-    // Une violation de la CSP (WebAssembly, worker) apparaît comme une erreur dans la console.
+    // Une violation de la CSP (WebAssembly, worker, police) apparaît comme une erreur dans la console.
     expect(errors).toEqual([]);
   });
 }
+
+test('traite un lot : une erreur n’arrête pas les autres, le zip numérote les doublons', async ({ page }) => {
+  await page.goto('/');
+  const png = { name: 'source.png', mimeType: 'image/png', buffer: readFileSync(source) };
+  await fileInput(page).setInputFiles([
+    png,
+    { name: 'devis.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') },
+    png,
+  ]);
+
+  await expect(page.getByText('Format non pris en charge')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Télécharger source.webp' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Télécharger source-2.webp' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '3 images · 1 en erreur' })).toBeVisible();
+
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Tout télécharger (.zip)' }).click();
+  const zip = await downloading;
+  expect(zip.suggestedFilename()).toBe('proteus.zip');
+  expect(Object.keys(unzipSync(await bytesOf(zip))).sort()).toEqual(['source-2.webp', 'source.webp']);
+
+  await page.getByRole('button', { name: 'Retirer les images en erreur' }).click();
+  await expect(page.getByText('Format non pris en charge')).toBeHidden();
+  await expect(page.getByRole('heading', { name: '2 images' })).toBeVisible();
+});
+
+test('retire la position GPS par défaut et la garde sur demande', async ({ page }) => {
+  await page.goto('/');
+  await fileInput(page).setInputFiles([gpsPhoto, source]);
+
+  await expect(page.getByRole('note')).toContainText('1 photo contient une position GPS.');
+  await expect(page.getByText('GPS retiré')).toBeVisible();
+  const link = page.getByRole('link', { name: 'Télécharger gps.webp' });
+  let downloading = page.waitForEvent('download');
+  await link.click();
+  expect(readMetadata(await bytesOf(await downloading))).toBeUndefined();
+  const stripped = await link.getAttribute('href');
+
+  await page.getByRole('button', { name: 'Garder la position' }).click();
+  await expect(page.getByRole('checkbox', { name: /Retirer la position GPS/ })).not.toBeChecked();
+  await expect(page.getByRole('note')).toBeHidden();
+  // Les images terminées gardent leur résultat jusqu'à ce qu'on les relance.
+  await expect(page.getByText('Réglages modifiés')).toHaveCount(2);
+  await expect(page.getByText('GPS retiré')).toBeVisible();
+  await page.getByRole('button', { name: 'Relancer les 2 terminées avec les nouveaux réglages' }).click();
+  await expect(page.getByText('GPS gardé')).toBeVisible();
+  await expect(link).not.toHaveAttribute('href', stripped ?? '');
+  await expect(page.getByText('Réglages modifiés')).toHaveCount(0);
+  downloading = page.waitForEvent('download');
+  await link.click();
+  expect(readMetadata(await bytesOf(await downloading))?.gps).toBe(true);
+});
+
+test('annule le reste du lot : les images restent, marquées annulées, et se relancent', async ({ page }) => {
+  await page.goto('/');
+  // Des images assez grandes pour que l'AVIF prenne du temps : l'annulation a de quoi interrompre.
+  const large = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(3000, 3000);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Contexte 2D indisponible');
+    const gradient = context.createLinearGradient(0, 0, 3000, 3000);
+    gradient.addColorStop(0, 'red');
+    gradient.addColorStop(1, 'blue');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 3000, 3000);
+    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    return Array.from(bytes);
+  });
+  await page.getByRole('radio', { name: 'AVIF' }).check();
+  const files = Array.from({ length: 6 }, (_, i) => ({
+    name: `grande-${String(i + 1)}.png`,
+    mimeType: 'image/png',
+    buffer: Buffer.from(large),
+  }));
+  await fileInput(page).setInputFiles(files);
+  await expect(page.getByText('En attente').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Annuler le reste' }).click();
+  await expect(page.getByRole('heading', { name: /^6 images · .*6 annulées$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Relancer', exact: true })).toHaveCount(6);
+
+  await page.getByRole('button', { name: 'Relancer', exact: true }).first().click();
+  await expect(page.getByRole('link', { name: 'Télécharger grande-1.avif' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Relancer', exact: true })).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Retirer les images en erreur' }).click();
+  await expect(page.getByRole('heading', { name: '1 image' })).toBeVisible();
+});

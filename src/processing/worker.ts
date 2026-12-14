@@ -1,25 +1,37 @@
-import { processImage, type ProcessOptions, type ProcessResult } from './pipeline.ts';
+import { processImage, type ProcessOptions, type ProcessResult, type Progress } from './pipeline.ts';
 
 export interface WorkerRequest {
-  id: number;
   file: Blob;
   options: ProcessOptions;
 }
 
-export type WorkerResponse = { id: number } & (
-  | { ok: true; result: ProcessResult }
-  | { ok: false; message: string }
-);
+/** memory : l'image dépasse ce que le navigateur peut allouer ; unreadable : fichier abîmé ou mal nommé. */
+export type ErrorKind = 'memory' | 'unreadable' | 'other';
+
+export type WorkerResponse =
+  | { type: 'progress'; progress: Progress }
+  | { type: 'done'; result: ProcessResult }
+  | { type: 'error'; kind: ErrorKind; message: string };
+
+function errorKind(error: unknown): ErrorKind {
+  if (error instanceof RangeError) return 'memory';
+  if (error instanceof Error && /memory|OOM|alloc/i.test(error.message)) return 'memory';
+  // createImageBitmap rejette ainsi un fichier qu'il ne sait pas décoder.
+  if (error instanceof DOMException && error.name === 'InvalidStateError') return 'unreadable';
+  return 'other';
+}
+
+function reply(response: WorkerResponse, transfer: Transferable[] = []) {
+  postMessage(response, { transfer });
+}
 
 addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
-  const { id, file, options } = event.data;
-  processImage(file, options).then(
-    (result) => {
-      postMessage({ id, ok: true, result } satisfies WorkerResponse, { transfer: [result.data] });
-    },
+  const { file, options } = event.data;
+  processImage(file, options, (progress) => { reply({ type: 'progress', progress }); }).then(
+    (result) => { reply({ type: 'done', result }, [result.data]); },
     (error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
-      postMessage({ id, ok: false, message } satisfies WorkerResponse);
+      reply({ type: 'error', kind: errorKind(error), message });
     },
   );
 });

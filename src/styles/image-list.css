@@ -1,0 +1,155 @@
+.list-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 18px var(--space-5);
+  border-bottom: var(--border);
+}
+
+.list-header-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+/* Terminées en noir, en cours en hachures, en attente vides. */
+.batch-meter {
+  display: flex;
+  height: 12px;
+  border: var(--border);
+}
+
+.batch-meter-done {
+  background: var(--color-text);
+}
+
+.batch-meter-working {
+  background: repeating-linear-gradient(45deg, var(--color-text) 0 4px, var(--color-background) 4px 8px);
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border);
+  background: var(--color-accent);
+
+  & svg {
+    flex: none;
+  }
+}
+
+.banner-text {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.image-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.image-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+  padding: 14px var(--space-5);
+  border-bottom: var(--border-soft);
+}
+
+.thumbnail {
+  flex: none;
+  width: 56px;
+  height: 42px;
+  outline: 1px solid var(--color-text);
+  object-fit: cover;
+}
+
+.thumbnail--empty {
+  background: var(--checker);
+  background-size: 8px 8px;
+}
+
+.image-row-name {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.image-row-title {
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-row-meta {
+  margin: 3px 0 0;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
+.image-row-status {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.image-row-progress {
+  display: flex;
+  flex: 0 1 280px;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.image-row-result {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.sizes {
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.sizes-after {
+  color: var(--color-text);
+}
+
+.image-row-cancelled {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.image-row-error {
+  display: flex;
+  flex: 0 1 460px;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.error-message {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-label);
+
+  & svg {
+    flex: none;
+  }
+}

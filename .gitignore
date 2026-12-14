@@ -10,3 +10,4 @@ playwright-report/
 .env*
 docs/design/
 docs/deploiement.md
+.captures/

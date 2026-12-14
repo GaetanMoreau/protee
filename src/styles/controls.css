@@ -1,0 +1,123 @@
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.button {
+  min-height: 46px;
+  padding: 0 var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-checker);
+  }
+
+  &:disabled {
+    border-style: dashed;
+    background: var(--color-background);
+    color: var(--color-text-subtle);
+    cursor: not-allowed;
+  }
+}
+
+.button--primary {
+  min-height: 50px;
+  background: var(--color-accent);
+  font-size: var(--text-large);
+  font-weight: 800;
+  font-stretch: var(--stretch-display);
+  text-transform: uppercase;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
+  }
+}
+
+.button--small {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-label);
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: var(--border);
+  background: var(--color-background);
+  color: var(--color-text);
+
+  &:hover {
+    background: var(--color-checker);
+  }
+}
+
+/* Étiquette d'état, en chiffres et capitales. */
+.tag {
+  padding: 3px 7px;
+  border: 1px solid var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* État secondaire : trait en pointillé, texte atténué. */
+.tag--muted {
+  border-style: dashed;
+  color: var(--color-text-subtle);
+}
+
+/* Variation de poids : le vert acide surligne un gain ; une hausse reste sans fond. */
+.change {
+  padding: 1px 5px;
+  background: var(--color-accent);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.change--loss {
+  outline: 1px solid var(--color-text);
+  outline-offset: -1px;
+  background: none;
+}
+
+.total {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.total--large {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+  font-size: 1.625rem;
+
+  & .change {
+    padding: 1px 6px;
+    font-size: var(--text-large);
+  }
+}
+
+.meter {
+  flex: 1;
+  height: 10px;
+  border: var(--border);
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--color-text);
+}

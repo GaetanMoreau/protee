@@ -1,8 +1,9 @@
+// `metadata` : l'EXIF d'origine peut être recopié dans le fichier produit (l'encodeur AVIF ne l'écrit pas).
 export const outputFormats = {
-  jpeg: { label: 'JPEG', mimeType: 'image/jpeg', extension: 'jpg', lossy: true, alpha: false },
-  webp: { label: 'WebP', mimeType: 'image/webp', extension: 'webp', lossy: true, alpha: true },
-  avif: { label: 'AVIF', mimeType: 'image/avif', extension: 'avif', lossy: true, alpha: true },
-  png: { label: 'PNG', mimeType: 'image/png', extension: 'png', lossy: false, alpha: true },
+  avif: { label: 'AVIF', mimeType: 'image/avif', extension: 'avif', lossy: true, alpha: true, metadata: false },
+  webp: { label: 'WebP', mimeType: 'image/webp', extension: 'webp', lossy: true, alpha: true, metadata: true },
+  jpeg: { label: 'JPEG', mimeType: 'image/jpeg', extension: 'jpg', lossy: true, alpha: false, metadata: true },
+  png: { label: 'PNG', mimeType: 'image/png', extension: 'png', lossy: false, alpha: true, metadata: true },
 } as const;
 
 export type OutputFormat = keyof typeof outputFormats;
@@ -10,7 +11,23 @@ export type OutputFormat = keyof typeof outputFormats;
 export const acceptedInputTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
 
 export function outputName(inputName: string, format: OutputFormat): string {
-  const dot = inputName.lastIndexOf('.');
-  const base = dot > 0 ? inputName.slice(0, dot) : inputName;
+  const [base] = splitExtension(inputName);
   return `${base}.${outputFormats[format].extension}`;
+}
+
+/** Numérote les doublons (`photo.webp`, `photo-2.webp`) pour qu'aucun fichier n'en écrase un autre dans le zip. */
+export function uniqueNames(names: readonly string[]): string[] {
+  const taken = new Set<string>();
+  return names.map((name) => {
+    const [base, extension] = splitExtension(name);
+    let candidate = name;
+    for (let n = 2; taken.has(candidate.toLowerCase()); n++) candidate = `${base}-${String(n)}${extension}`;
+    taken.add(candidate.toLowerCase());
+    return candidate;
+  });
+}
+
+function splitExtension(name: string): [base: string, extension: string] {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
 }

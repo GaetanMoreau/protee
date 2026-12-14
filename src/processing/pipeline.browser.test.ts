@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { processInWorker } from './client.ts';
 import { decode } from './decode.ts';
+import { readMetadata } from './exif.ts';
 import { outputFormats, type OutputFormat } from './formats.ts';
 import { processImage } from './pipeline.ts';
 import avifUrl from './fixtures/source.avif?url';
 import gifUrl from './fixtures/source.gif?url';
+import gpsUrl from './fixtures/gps.jpg?url';
 import jpegUrl from './fixtures/source.jpg?url';
 import pngUrl from './fixtures/source.png?url';
 import rotatedUrl from './fixtures/rotated.jpg?url';
@@ -28,7 +30,7 @@ async function load(url: string): Promise<Blob> {
 }
 
 async function pixels(data: ArrayBuffer, format: OutputFormat): Promise<ImageData> {
-  return decode(new Blob([data], { type: outputFormats[format].mimeType }));
+  return (await decode(new Blob([data], { type: outputFormats[format].mimeType }))).image;
 }
 
 type Color = 'rouge' | 'bleu' | 'blanc' | 'autre';
@@ -87,6 +89,64 @@ describe('processImage', () => {
   });
 });
 
+describe('métadonnées', () => {
+  // gps.jpg : données TIFF de 140 octets après « Exif\0\0 » ; la valeur de l'orientation (6) est à l'octet 18.
+  async function gpsPhoto() {
+    const bytes = new Uint8Array(await (await load(gpsUrl)).arrayBuffer());
+    const tiff = bytes.subarray(bytes.indexOf(0x49, 20)).subarray(0, 140);
+    const upright = tiff.slice();
+    upright[18] = 1;
+    return { blob: new Blob([bytes]), bytes, tiff, upright };
+  }
+
+  function contains(bytes: Uint8Array, part: Uint8Array): boolean {
+    return bytes.some((_, i) => part.every((byte, j) => bytes[i + j] === byte));
+  }
+
+  it('lit l’EXIF et repère la position GPS', async () => {
+    const photo = await gpsPhoto();
+    expect(photo.tiff[18]).toBe(6);
+    expect(readMetadata(photo.bytes)).toEqual({ exif: photo.upright, gps: true });
+    expect(readMetadata(new Uint8Array(await (await load(rotatedUrl)).arrayBuffer()))?.gps).toBe(false);
+    expect(readMetadata(new Uint8Array(await (await load(pngUrl)).arrayBuffer()))).toBeUndefined();
+  });
+
+  it.each(['jpeg', 'webp', 'png'] as const)('recopie l’EXIF et le GPS en %s, orientation remise à 1', async (format) => {
+    const photo = await gpsPhoto();
+    const exif = readMetadata(photo.bytes)?.exif;
+    const result = await processImage(photo.blob, { format, quality: 90, exif });
+    const output = new Uint8Array(result.data);
+    expect(signatures[format](output)).toBe(true);
+    expect(contains(output, photo.upright)).toBe(true);
+    expect(readMetadata(output)?.gps).toBe(true);
+    // Le navigateur relit l'image debout : pixels tournés une seule fois.
+    const image = await pixels(result.data, format);
+    expect([image.width, image.height]).toEqual([16, 32]);
+    expect(colorAt(image, 8, 4)).toBe('rouge');
+  });
+
+  it.each(Object.keys(outputFormats) as OutputFormat[])('n’écrit aucune métadonnée en %s par défaut', async (format) => {
+    const photo = await gpsPhoto();
+    const result = await processImage(photo.blob, { format, quality: 90 });
+    expect(readMetadata(new Uint8Array(result.data))).toBeUndefined();
+    expect(contains(new Uint8Array(result.data), photo.upright.subarray(0, 40))).toBe(false);
+  });
+
+  it('n’écrit pas l’EXIF en AVIF, même demandé', async () => {
+    const photo = await gpsPhoto();
+    const result = await processImage(photo.blob, { format: 'avif', quality: 90, exif: photo.upright });
+    expect(contains(new Uint8Array(result.data), photo.upright.subarray(0, 40))).toBe(false);
+  });
+});
+
+describe('réduction au décodage', () => {
+  it('réduit une image qui dépasse le nombre de pixels permis, en gardant les proportions', async () => {
+    const result = await processImage(await load(pngUrl), { format: 'png', quality: 75, maxPixels: 128 });
+    expect(result.source).toEqual({ width: 32, height: 16 });
+    expect([result.width, result.height]).toEqual([16, 8]);
+  });
+});
+
 describe('processInWorker', () => {
   it('traite l’image dans un worker', async () => {
     const result = await processInWorker(await load(pngUrl), { format: 'webp', quality: 75, maxHeight: 8 });
@@ -94,8 +154,24 @@ describe('processInWorker', () => {
     expect(signatures.webp(new Uint8Array(result.data))).toBe(true);
   });
 
-  it('rejette un fichier qui n’est pas une image', async () => {
+  it('rejette un fichier qui n’est pas une image, comme illisible', async () => {
     const notAnImage = new Blob(['bonjour'], { type: 'text/plain' });
-    await expect(processInWorker(notAnImage, { format: 'webp', quality: 75 })).rejects.toThrow();
+    await expect(processInWorker(notAnImage, { format: 'webp', quality: 75 })).rejects.toMatchObject({
+      kind: 'unreadable',
+    });
+  });
+
+  it('annule un traitement en cours ou en attente, sans gêner les autres', async () => {
+    const source = await load(pngUrl);
+    const controller = new AbortController();
+    const stages: string[] = [];
+    const cancelled = Array.from({ length: 6 }, () =>
+      processInWorker(source, { format: 'avif', quality: 75 }, { signal: controller.signal }),
+    );
+    const kept = processInWorker(source, { format: 'png', quality: 75 }, { onProgress: (p) => stages.push(p.stage) });
+    controller.abort();
+    for (const job of cancelled) await expect(job).rejects.toThrow(/abort/i);
+    await expect(kept).resolves.toMatchObject({ width: 32, height: 16 });
+    expect(stages).toEqual(['decode', 'encode']);
   });
 });

@@ -10,19 +10,19 @@ En développement.
 
 Ce qui marche aujourd'hui :
 
-- une image à la fois, en JPEG, PNG, WebP, AVIF ou GIF (première image seulement) ;
-- quatre formats de sortie : JPEG (MozJPEG), WebP, AVIF et PNG optimisé (Oxipng), avec qualité réglable pour les trois premiers ;
+- plusieurs images à la fois, en JPEG, PNG, WebP, AVIF ou GIF (première image seulement), avec file d'attente, progression et annulation ;
+- quatre formats de sortie : AVIF, WebP, JPEG (MozJPEG) et PNG optimisé (Oxipng), avec qualité réglable pour les trois premiers ;
 - redimensionnement par largeur ou hauteur maximale, proportions gardées ;
-- orientation des photos de téléphone respectée.
-
-L'interface est provisoire, sans mise en forme.
+- orientation des photos de téléphone respectée ;
+- position GPS et autres métadonnées retirées par défaut, ou gardées sur demande (sauf en AVIF) ;
+- téléchargement image par image ou de tout en zip ;
+- une erreur sur une image n'arrête pas les autres.
 
 Ce qui arrive :
 
-- plusieurs fichiers à la fois, avec file d'attente et progression ;
-- téléchargement de tout en zip ;
 - comparaison avant/après ;
-- fonctionnement hors ligne.
+- fonctionnement hors ligne ;
+- affichage adapté au téléphone.
 
 ## Vie privée vérifiable
 
@@ -38,11 +38,17 @@ Pour le vérifier :
 
 Les en-têtes de la page, CSP comprise, sont visibles dans le même onglet, sur la première requête.
 
+### Métadonnées et position GPS
+
+Par défaut, le fichier produit ne contient aucune métadonnée : le réencodage repart des pixels, donc la position GPS, la date et l'appareil disparaissent. Décocher « Retirer la position GPS et les autres métadonnées » recopie le bloc EXIF d'origine dans le fichier produit (JPEG, WebP et PNG ; l'encodeur AVIF ne l'écrit pas).
+
+Avant le traitement, Proteus lit l'EXIF des JPEG, PNG et WebP reçus pour signaler les photos qui contiennent une position GPS. Celui des AVIF reçus n'est pas lu : leur position n'est pas signalée, mais elle est toujours retirée, puisque le réencodage repart des pixels et que leur EXIF n'est jamais recopié.
+
 ## Comment ça marche
 
 - Interface en React et TypeScript, construite avec Vite.
 - Décodage par le navigateur, puis redimensionnement et encodage avec [jSquash](https://github.com/jamsinclair/jSquash), des encodeurs compilés en WebAssembly.
-- Tout le traitement se fait dans un Web Worker : l'interface ne gèle pas pendant l'encodage.
+- Tout le traitement se fait dans des Web Workers, jusqu'à quatre images à la fois : l'interface ne gèle pas pendant l'encodage.
 - Chaque encodeur n'est téléchargé que la première fois que son format est choisi.
 - Les en-têtes COOP et COEP isolent la page, ce qui permet à AVIF et Oxipng d'utiliser plusieurs cœurs. Sans eux, ils fonctionnent sur un seul.
 

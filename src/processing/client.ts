@@ -1,45 +1,118 @@
-import type { ProcessOptions, ProcessResult } from './pipeline.ts';
-import type { WorkerRequest, WorkerResponse } from './worker.ts';
+import type { ProcessOptions, ProcessResult, Progress } from './pipeline.ts';
+import type { ErrorKind, WorkerRequest, WorkerResponse } from './worker.ts';
 
-interface Pending {
-  resolve: (result: ProcessResult) => void;
-  reject: (error: Error) => void;
-}
+export class ProcessingError extends Error {
+  readonly kind: ErrorKind;
 
-const pending = new Map<number, Pending>();
-let nextId = 0;
-let worker: Worker | undefined;
-
-function getWorker(): Worker {
-  if (worker) return worker;
-  worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-  worker.addEventListener('message', (event: MessageEvent<WorkerResponse>) => {
-    const response = event.data;
-    const request = pending.get(response.id);
-    if (!request) return;
-    pending.delete(response.id);
-    if (response.ok) request.resolve(response.result);
-    else request.reject(new Error(response.message));
-  });
-  // Le worker n'a pas pu démarrer (script introuvable, CSP), a planté, ou sa réponse n'a pas pu être
-  // désérialisée : on ne sait plus à quelle demande elle répondait, et aucune autre réponse ne viendra.
-  // On rejette les demandes en cours et le prochain appel repartira d'un worker neuf.
-  function abandon() {
-    for (const request of pending.values()) request.reject(new Error('Le traitement s’est interrompu'));
-    pending.clear();
-    worker?.terminate();
-    worker = undefined;
+  constructor(message: string, kind: ErrorKind) {
+    super(message);
+    this.kind = kind;
   }
-  worker.addEventListener('error', abandon);
-  worker.addEventListener('messageerror', abandon);
-  return worker;
 }
 
-/** Traite l'image hors du fil principal : l'interface reste fluide pendant l'encodage. */
-export function processInWorker(file: Blob, options: ProcessOptions): Promise<ProcessResult> {
+export interface JobOptions {
+  /** Annule le traitement : en attente, il est retiré de la file ; en cours, son worker est arrêté. */
+  signal?: AbortSignal | undefined;
+  onProgress?: ((progress: Progress) => void) | undefined;
+}
+
+interface Task extends JobOptions {
+  request: WorkerRequest;
+  resolve: (result: ProcessResult) => void;
+  reject: (reason: Error) => void;
+}
+
+function abortError(signal: AbortSignal): Error {
+  return signal.reason instanceof Error ? signal.reason : new DOMException('Traitement annulé', 'AbortError');
+}
+
+// AVIF et Oxipng utilisent déjà plusieurs cœurs chacun : au-delà de 4 images à la fois, on gagne
+// peu de temps et la mémoire sature (une photo de 24 Mpx décodée occupe près de 100 Mo).
+const limit = Math.min(navigator.hardwareConcurrency || 2, 4);
+const waiting: Task[] = [];
+const idle: Worker[] = [];
+let busy = 0;
+
+function next() {
+  while (busy < limit) {
+    const task = waiting.shift();
+    if (!task) return;
+    // Annulée pendant la diffusion de l'événement abort, avant que son propre écouteur l'ait retirée.
+    if (task.signal?.aborted) {
+      task.reject(abortError(task.signal));
+      continue;
+    }
+    busy++;
+    run(idle.pop() ?? new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), task);
+  }
+}
+
+function run(worker: Worker, task: Task) {
+  function finish(reusable: boolean) {
+    worker.removeEventListener('message', handleMessage);
+    worker.removeEventListener('error', handleCrash);
+    worker.removeEventListener('messageerror', handleCrash);
+    task.signal?.removeEventListener('abort', handleAbort);
+    busy--;
+    if (reusable) idle.push(worker);
+    else worker.terminate();
+    next();
+  }
+  function handleMessage({ data: response }: MessageEvent<WorkerResponse>) {
+    switch (response.type) {
+      case 'progress':
+        task.onProgress?.(response.progress);
+        return;
+      case 'done':
+        finish(true);
+        task.resolve(response.result);
+        return;
+      case 'error':
+        finish(true);
+        task.reject(new ProcessingError(response.message, response.kind));
+    }
+  }
+  // Le worker n'a pas pu démarrer (script introuvable, CSP), a planté, ou sa réponse n'a pas pu être
+  // désérialisée : il ne répondra plus. Le suivant partira d'un worker neuf.
+  function handleCrash() {
+    finish(false);
+    task.reject(new ProcessingError('Le traitement s’est interrompu', 'other'));
+  }
+  // Un encodeur WebAssembly ne s'interrompt pas : seul l'arrêt du worker libère le cœur tout de suite.
+  function handleAbort(this: AbortSignal) {
+    finish(false);
+    task.reject(abortError(this));
+  }
+  worker.addEventListener('message', handleMessage);
+  worker.addEventListener('error', handleCrash);
+  worker.addEventListener('messageerror', handleCrash);
+  task.signal?.addEventListener('abort', handleAbort);
+  worker.postMessage(task.request);
+}
+
+/**
+ * Traite l'image hors du fil principal, dans un pool de workers : l'interface reste fluide et
+ * plusieurs images avancent en même temps. Au-delà, les demandes attendent leur tour.
+ */
+export function processInWorker(file: Blob, options: ProcessOptions, job: JobOptions = {}): Promise<ProcessResult> {
   return new Promise((resolve, reject) => {
-    const id = nextId++;
-    pending.set(id, { resolve, reject });
-    getWorker().postMessage({ id, file, options } satisfies WorkerRequest);
+    const { signal } = job;
+    if (signal?.aborted) {
+      reject(abortError(signal));
+      return;
+    }
+    const task: Task = { ...job, request: { file, options }, resolve, reject };
+    waiting.push(task);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        const index = waiting.indexOf(task);
+        if (index === -1) return;
+        waiting.splice(index, 1);
+        reject(abortError(signal));
+      },
+      { once: true },
+    );
+    next();
   });
 }

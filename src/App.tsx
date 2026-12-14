@@ -1,50 +1,40 @@
-import { useEffect, useId, useState, type SubmitEvent } from 'react';
-import { processInWorker } from './processing/client.ts';
-import { acceptedInputTypes, outputFormats, outputName, type OutputFormat } from './processing/formats.ts';
+import { useEffect, useMemo, useState } from 'react';
+import { Dropzone } from './components/Dropzone.tsx';
+import { ImageList } from './components/ImageList.tsx';
+import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { Header } from './Header.tsx';
-import './styles/app.css';
+import { uniqueNames } from './processing/formats.ts';
+import { isDone, type Settings } from './queue/queue.ts';
+import { useQueue } from './queue/useQueue.ts';
+import './styles/layout.css';
 
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'working' }
-  | { kind: 'done'; url: string; name: string; size: number; width: number; height: number }
-  | { kind: 'error'; message: string };
-
-const kilobytes = new Intl.NumberFormat('fr-FR', { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 1 });
-
-function formatSize(bytes: number): string {
-  return kilobytes.format(bytes / 1000);
-}
-
-function optionalNumber(value: FormDataEntryValue | null): number | undefined {
-  return typeof value === 'string' && value !== '' ? Number(value) : undefined;
-}
+const defaultSettings: Settings = {
+  format: 'webp',
+  quality: 75,
+  maxWidth: undefined,
+  maxHeight: undefined,
+  stripMetadata: true,
+};
 
 export function App() {
-  const [file, setFile] = useState<File>();
-  const [format, setFormat] = useState<OutputFormat>('webp');
-  const [quality, setQuality] = useState(75);
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const qualityHint = useId();
+  const [settings, setSettings] = useState(defaultSettings);
+  const [items, queue] = useQueue(settings);
 
-  const resultUrl = status.kind === 'done' ? status.url : undefined;
-  useEffect(() => {
-    if (resultUrl) return () => { URL.revokeObjectURL(resultUrl); };
-  }, [resultUrl]);
+  // Un même nom pour la ligne et dans le zip : `photo.webp`, `photo-2.webp`…
+  const downloadNames = useMemo(() => {
+    const done = items.filter(isDone);
+    const names = uniqueNames(done.map((item) => item.state.output.name));
+    return new Map(done.map((item, index) => [item.id, names[index] ?? item.state.output.name]));
+  }, [items]);
 
-  function choose(chosen: File | undefined) {
-    setFile(chosen);
-    setStatus({ kind: 'idle' });
-  }
-
-  // Dépôt n'importe où sur la page ; au clavier, le champ de fichier reste le chemin principal.
+  // Dépôt n'importe où sur la page ; au clavier, la zone de dépôt reste le chemin principal.
   useEffect(() => {
     function allowDrop(event: DragEvent) {
       event.preventDefault();
     }
     function handleDrop(event: DragEvent) {
       event.preventDefault();
-      choose(event.dataTransfer?.files[0]);
+      if (event.dataTransfer?.files.length) queue.add(event.dataTransfer.files, settings);
     }
     document.addEventListener('dragover', allowDrop);
     document.addEventListener('drop', handleDrop);
@@ -52,115 +42,34 @@ export function App() {
       document.removeEventListener('dragover', allowDrop);
       document.removeEventListener('drop', handleDrop);
     };
-  }, []);
-
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!file) return;
-    const fields = new FormData(event.currentTarget);
-    setStatus({ kind: 'working' });
-    try {
-      const result = await processInWorker(file, {
-        format,
-        quality,
-        maxWidth: optionalNumber(fields.get('maxWidth')),
-        maxHeight: optionalNumber(fields.get('maxHeight')),
-      });
-      const blob = new Blob([result.data], { type: outputFormats[format].mimeType });
-      setStatus({
-        kind: 'done',
-        url: URL.createObjectURL(blob),
-        name: outputName(file.name, format),
-        size: blob.size,
-        width: result.width,
-        height: result.height,
-      });
-    } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
-    }
-  }
-
-  const lossy = outputFormats[format].lossy;
+  }, [queue, settings]);
 
   return (
     <>
       <Header />
-      <main className="page">
-        <form onSubmit={(event) => void handleSubmit(event)}>
-          <p>
-            <label>
-              Image (ou glissez-la sur la page)
-              <input
-                type="file"
-                name="file"
-                accept={acceptedInputTypes.join(',')}
-                onChange={(event) => { choose(event.currentTarget.files?.[0]); }}
-              />
-            </label>
+      <main className="workspace">
+        <section className="images" aria-label="Images">
+          <Dropzone onFiles={(files) => { queue.add(files, settings); }} />
+          {items.length > 0 && (
+            <ImageList
+              items={items}
+              queue={queue}
+              settings={settings}
+              downloadNames={downloadNames}
+              onKeepGps={() => { setSettings({ ...settings, stripMetadata: false }); }}
+            />
+          )}
+          <p className="privacy-note">
+            Vos images ne quittent pas cet ordinateur. Vérifiez-le : outils de développement, onglet Réseau.
           </p>
-          {file && <p>Fichier choisi : {file.name} ({formatSize(file.size)})</p>}
-
-          <p>
-            <label>
-              Format de sortie
-              <select value={format} onChange={(event) => { setFormat(event.currentTarget.value as OutputFormat); }}>
-                {Object.entries(outputFormats).map(([value, { label }]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </p>
-
-          <p>
-            <label>
-              Qualité
-              <input
-                type="range"
-                min={1}
-                max={100}
-                value={quality}
-                disabled={!lossy}
-                aria-describedby={lossy ? undefined : qualityHint}
-                onChange={(event) => { setQuality(event.currentTarget.valueAsNumber); }}
-              />
-            </label>
-            {/* Affichage visuel seulement : le curseur annonce déjà sa valeur aux lecteurs d'écran. */}
-            <span className="number" aria-hidden="true">{quality}</span>
-            {!lossy && <span id={qualityHint}> Sans objet : le PNG est sans perte.</span>}
-          </p>
-
-          <fieldset>
-            <legend>Taille maximale, en pixels (proportions gardées)</legend>
-            <label>
-              Largeur
-              <input type="number" name="maxWidth" min={1} step={1} />
-            </label>
-            <label>
-              Hauteur
-              <input type="number" name="maxHeight" min={1} step={1} />
-            </label>
-          </fieldset>
-
-          <button type="submit" className="button button--primary" disabled={!file || status.kind === 'working'}>
-            Convertir
-          </button>
-        </form>
-
-        <p role="status">
-          {status.kind === 'working' && 'Conversion en cours…'}
-          {status.kind === 'done' &&
-            `Terminé : ${String(status.width)} × ${String(status.height)} px, ${formatSize(status.size)}.`}
-        </p>
-        {status.kind === 'error' && <p role="alert">La conversion a échoué : {status.message}</p>}
-        {status.kind === 'done' && (
-          <p>
-            <a href={status.url} download={status.name}>
-              Télécharger {status.name}
-            </a>
-          </p>
-        )}
+        </section>
+        <SettingsPanel
+          settings={settings}
+          onChange={setSettings}
+          items={items}
+          queue={queue}
+          downloadNames={downloadNames}
+        />
       </main>
     </>
   );

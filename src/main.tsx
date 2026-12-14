@@ -7,6 +7,7 @@ import '@fontsource/geist-mono/400.css';
 import '@fontsource/geist-mono/500.css';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/controls.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable dans index.html');

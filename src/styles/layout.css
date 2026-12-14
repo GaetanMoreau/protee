@@ -1,0 +1,29 @@
+/* La liste et le panneau se touchent, séparés par un trait ; le panneau passe dessous en largeur étroite. */
+.workspace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  min-height: calc(100vh - 4.5rem);
+}
+
+.images {
+  display: flex;
+  flex: 999 1 560px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.section-title {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: 700;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.privacy-note {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  color: var(--color-text-muted);
+}
