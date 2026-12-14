@@ -2,7 +2,7 @@
 
 Proteus convertit et compresse des images directement dans le navigateur, sans les envoyer nulle part.
 
-Démo : https://proteus.gaetan-moreau.fr (bientôt en ligne)
+Démo : https://proteus.gaetan-moreau.fr
 
 ![Six photos converties en WebP, réduites à 1920 px de large : de 72,2 Mo à 2,3 Mo. Un bandeau signale qu'une photo contient une position GPS, retirée par les réglages.](docs/captures/lot.jpg)
 

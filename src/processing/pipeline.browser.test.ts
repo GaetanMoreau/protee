@@ -166,6 +166,11 @@ describe('HEIC', () => {
     expect(colorAt(image, 8, 4)).toBe('rouge');
   });
 
+  it('ne refait pas l’aperçu d’une image qui en a déjà un', async () => {
+    const result = await processImage(await load(heicUrl), { format: 'png', quality: 75, previewReady: true });
+    expect(result.preview).toBeUndefined();
+  });
+
   it('n’a pas besoin d’aperçu pour un format que le navigateur affiche', async () => {
     expect((await processImage(await load(jpegUrl), { format: 'png', quality: 75 })).preview).toBeUndefined();
   });

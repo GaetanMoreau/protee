@@ -35,6 +35,12 @@ export function inputLabel(file: { name: string; type: string }): string | undef
   return inputFormats[file.type] ?? heifExtensions[splitExtension(file.name)[1].toLowerCase()];
 }
 
+/** HEIC ou HEIF : seul Safari sait l'afficher tel quel. */
+export function isHeifInput(file: { name: string; type: string }): boolean {
+  const label = inputLabel(file);
+  return label === 'HEIC' || label === 'HEIF';
+}
+
 /** Un type vide (extension inconnue du système) est tenté quand même : le décodeur tranchera. */
 export function isAcceptedInput(file: { name: string; type: string }): boolean {
   return file.type === '' || inputLabel(file) !== undefined;

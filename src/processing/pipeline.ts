@@ -12,6 +12,8 @@ export interface ProcessOptions extends MaxSize {
   exif?: Uint8Array | undefined;
   /** Voir DecodeOptions. */
   maxPixels?: number | undefined;
+  /** L'image a déjà un aperçu : inutile d'en refaire un (voir ProcessResult.preview). */
+  previewReady?: boolean | undefined;
 }
 
 export interface ProcessResult {
@@ -45,7 +47,7 @@ export async function processImage(
   if (options.exif && outputFormats[format].metadata) {
     data = embedExif(new Uint8Array(data), format, options.exif, size).buffer as ArrayBuffer;
   }
-  const preview = displayable ? undefined : await png(decoded);
+  const preview = displayable || options.previewReady ? undefined : await png(decoded);
   return { data, source, width: image.width, height: image.height, preview };
 }
 

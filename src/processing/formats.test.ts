@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptAttribute, inputLabel, isAcceptedInput, outputName, uniqueNames } from './formats.ts';
+import { acceptAttribute, inputLabel, isAcceptedInput, isHeifInput, outputName, uniqueNames } from './formats.ts';
 
 describe('outputName', () => {
   it('remplace l’extension par celle du format de sortie', () => {
@@ -46,6 +46,8 @@ describe('formats d’entrée', () => {
     expect(inputLabel({ name: 'IMG_0001.HEIC', type: '' })).toBe('HEIC');
     expect(isAcceptedInput({ name: 'scan.heif', type: 'application/octet-stream' })).toBe(true);
     expect(isAcceptedInput({ name: 'scan.tiff', type: 'image/tiff' })).toBe(false);
+    expect(isHeifInput({ name: 'IMG_0001.heic', type: '' })).toBe(true);
+    expect(isHeifInput({ name: 'photo.jpg', type: 'image/jpeg' })).toBe(false);
   });
 
   it('liste chaque type en toutes lettres, sans joker que Safari prendrait au pied de la lettre', () => {

@@ -1,7 +1,7 @@
 import { processInWorker, ProcessingError } from '../processing/client.ts';
 import type { Size } from '../processing/dimensions.ts';
 import { readMetadata, type PhotoMetadata } from '../processing/exif.ts';
-import { isAcceptedInput, outputFormats, outputName, type OutputFormat } from '../processing/formats.ts';
+import { isAcceptedInput, isHeifInput, outputFormats, outputName, type OutputFormat } from '../processing/formats.ts';
 import type { Progress } from '../processing/pipeline.ts';
 import type { ErrorKind } from '../processing/worker.ts';
 
@@ -40,7 +40,10 @@ export type ItemState =
 export interface Item {
   id: number;
   file: File;
-  /** Vignette : adresse blob: du fichier d'origine, absente pour un format non pris en charge. */
+  /**
+   * Vignette et original de la comparaison : adresse blob: du fichier d'origine. Absente pour un
+   * format non pris en charge, et pour un HEIC jusqu'à la fin de son premier traitement.
+   */
   preview: string | undefined;
   /** Position GPS dans l'EXIF ; undefined tant que l'EXIF n'est pas lu. */
   gps: boolean | undefined;
@@ -137,7 +140,8 @@ export class Queue {
         const error = { kind: 'unsupported', message: messages.unsupported } as const;
         return { id, file, preview: undefined, gps: undefined, reduced: false, override: undefined, state: { kind: 'error', error } };
       }
-      const preview = URL.createObjectURL(file);
+      // Un HEIC ne s'affiche que dans Safari : sa vignette attend la fin du traitement (damier d'ici là).
+      const preview = isHeifInput(file) ? undefined : URL.createObjectURL(file);
       return { id, file, preview, gps: undefined, reduced: false, override: undefined, state: { kind: 'waiting', previous: undefined } };
     });
     this.#commit([...this.#items, ...added]);
@@ -233,7 +237,8 @@ export class Queue {
     const { format, quality, maxWidth, maxHeight, stripMetadata } = settings;
     const job = async () => {
       const exif = stripMetadata ? undefined : (await this.#metadata.get(id))?.exif;
-      const options = { format, quality, maxWidth, maxHeight, exif, maxPixels: item.reduced ? reducedPixels : undefined };
+      const maxPixels = item.reduced ? reducedPixels : undefined;
+      const options = { format, quality, maxWidth, maxHeight, exif, maxPixels, previewReady: item.preview !== undefined };
       return processInWorker(item.file, options, {
         signal,
         onProgress: (progress) => {
@@ -257,12 +262,12 @@ export class Queue {
             size: { width: result.width, height: result.height },
             settings,
           };
-          // Un HEIC que le navigateur ne sait pas afficher reçoit un aperçu, pour la vignette et la comparaison.
-          const preview = result.preview ? URL.createObjectURL(result.preview) : undefined;
-          this.#update(id, (current) => {
-            if (preview && current.preview) URL.revokeObjectURL(current.preview);
-            return { ...current, preview: preview ?? current.preview, state: { kind: 'done', output } };
-          });
+          // Premier traitement d'un HEIC : l'aperçu du worker, ou le fichier si le navigateur sait l'afficher.
+          this.#update(id, (current) => ({
+            ...current,
+            preview: current.preview ?? URL.createObjectURL(result.preview ?? current.file),
+            state: { kind: 'done', output },
+          }));
         },
         (error: unknown) => {
           if (signal.aborted) return;
