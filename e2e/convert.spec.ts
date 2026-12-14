@@ -39,6 +39,9 @@ for (const format of Object.keys(encoderFiles) as (keyof typeof encoderFiles)[])
     await link.click();
     expect((await downloading).suggestedFilename()).toBe(`source.${extensions[format]}`);
     await expect(page.getByText('32 × 16', { exact: true })).toBeVisible();
+    // Une seule image : son fichier directement, pas de zip.
+    await expect(page.getByRole('link', { name: 'Télécharger l’image' })).toHaveAttribute('download', `source.${extensions[format]}`);
+    await expect(page.getByRole('button', { name: /\.zip/ })).toHaveCount(0);
 
     for (const [other, file] of Object.entries(encoderFiles)) {
       expect(requested.some((url) => url.includes(file)), `encodeur ${other} chargé`).toBe(other === format);

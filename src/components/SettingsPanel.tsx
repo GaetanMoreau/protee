@@ -20,6 +20,8 @@ export function SettingsPanel({ settings, onChange, items, queue, downloadNames 
   // Sur téléphone seulement, les réglages se replient en une ligne.
   const [open, setOpen] = useState(false);
   const ready = items.filter(isDone);
+  // Une seule image prête : son fichier directement, pas un zip qui ne contiendrait qu'elle.
+  const single = ready.length === 1 ? ready[0] : undefined;
   const active = items.some(isActive);
   const failed = items.some((item) => item.state.kind === 'error' || item.state.kind === 'cancelled');
   const outdated = items.filter((item) => isOutdated(item, settings)).length;
@@ -74,14 +76,24 @@ export function SettingsPanel({ settings, onChange, items, queue, downloadNames 
         <div className="panel-actions">
           {/* Sur téléphone, fixé en bas de l'écran. */}
           <div className="panel-download">
-            <button
-              type="button"
-              className="button button--primary"
-              disabled={ready.length === 0 || zipping}
-              onClick={() => void downloadAll()}
-            >
-              {zipLabel(active, ready.length)}
-            </button>
+            {single ? (
+              <a
+                className="button button--primary"
+                href={single.state.output.url}
+                download={downloadNames.get(single.id) ?? single.state.output.name}
+              >
+                {items.length === 1 ? 'Télécharger l’image' : 'Télécharger l’image prête'}
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="button button--primary"
+                disabled={ready.length === 0 || zipping}
+                onClick={() => void downloadAll()}
+              >
+                {downloadLabel(active, ready.length, items.length)}
+              </button>
+            )}
           </div>
           <div className="panel-secondary" id={`${id}-secondary`}>
             {failed && (
@@ -99,8 +111,9 @@ export function SettingsPanel({ settings, onChange, items, queue, downloadNames 
   );
 }
 
-/** En cours de lot, le zip ne contient que les images déjà prêtes : le bouton le dit. */
-function zipLabel(active: boolean, ready: number): string {
+/** Le zip, à partir de deux images ; en cours de lot, il ne contient que les prêtes : le bouton le dit. */
+function downloadLabel(active: boolean, ready: number, total: number): string {
+  if (total === 1) return 'Télécharger l’image';
   if (!active || ready === 0) return 'Tout télécharger (.zip)';
-  return ready === 1 ? 'Télécharger l’image prête (.zip)' : `Télécharger les ${String(ready)} prêtes (.zip)`;
+  return `Télécharger les ${String(ready)} prêtes (.zip)`;
 }
