@@ -62,6 +62,7 @@ Ce qui est protégé : les images traitées et ce qu'elles révèlent par leurs 
 Contre quoi :
 
 - **Envoi des images.** Aucun serveur ne reçoit de fichier, et la CSP (`connect-src 'self'`, `form-action 'none'`) empêche la page de joindre un autre domaine. Le test de bout en bout le vérifie à chaque modification.
+- **Connexion interceptée.** L'en-tête HSTS (`Strict-Transport-Security`, deux ans, sous-domaines compris) force le HTTPS après la première visite : le navigateur refuse ensuite toute version non chiffrée de la page, qu'un réseau hostile pourrait modifier. La toute première visite n'en profite pas, faute de préchargement dans les navigateurs.
 - **Code injecté.** La CSP n'autorise que les scripts, styles et polices du site : ni script en ligne, ni domaine extérieur, ni affichage dans le cadre d'un autre site (`frame-ancestors 'none'`). Les noms de fichiers et les métadonnées sont affichés comme du texte, jamais interprétés comme du HTML.
 - **Dépendances piégées.** Peu de dépendances à l'exécution (React, jSquash, fflate, libheif-js, les polices), versions figées par `package-lock.json`. npm refuse toute version publiée depuis moins de 7 jours (`min-release-age` dans `.npmrc`), et Dependabot attend le même délai avant de proposer une mise à jour. Les actions GitHub sont épinglées par empreinte, et chaque modification passe par Semgrep et Gitleaks.
 - **Scripts d'installation.** `ignore-scripts=true` dans `.npmrc` : un paquet ne peut rien exécuter pendant `npm ci`.

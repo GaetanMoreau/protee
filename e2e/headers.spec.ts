@@ -11,6 +11,8 @@ test('la page est isolée et protégée par les en-têtes de sécurité', async 
   expect(headers['content-security-policy']).toContain("connect-src 'self'");
   expect(headers['cross-origin-opener-policy']).toBe('same-origin');
   expect(headers['cross-origin-embedder-policy']).toBe('require-corp');
+  // Deux ans, sous-domaines compris, sans préchargement dans les navigateurs.
+  expect(headers['strict-transport-security']).toBe('max-age=63072000; includeSubDomains');
 
   await expect(page.getByRole('heading', { level: 1, name: 'Proteus' })).toBeVisible();
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
