@@ -47,7 +47,11 @@ test('référencement : balises de partage, données structurées, sitemap', asy
   // Un bloc de données en ligne n'est pas un script exécuté : la CSP (sans 'unsafe-inline') ne le bloque pas.
   expect(errors).toEqual([]);
 
-  expect((await request.get('/og.png')).headers()['content-type']).toBe('image/png');
+  // L'image de partage peut être affichée depuis un autre site ; la page, elle, reste réservée au sien.
+  const og = await request.get('/og.png');
+  expect(og.headers()['content-type']).toBe('image/png');
+  expect(og.headers()['cross-origin-resource-policy']).toBe('cross-origin');
+  expect((await request.get('/')).headers()['cross-origin-resource-policy']).toBe('same-origin');
   expect(await (await request.get('/sitemap.xml')).text()).toContain(`<loc>${site}</loc>`);
   expect(await (await request.get('/robots.txt')).text()).toContain(`Sitemap: ${site}sitemap.xml`);
   // L'image de partage ne sert qu'aux réseaux sociaux : le service worker ne la garde pas.
