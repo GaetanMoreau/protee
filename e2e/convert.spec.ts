@@ -105,6 +105,23 @@ test('retire la position GPS par défaut et la garde sur demande', async ({ page
   expect(readMetadata(await bytesOf(await downloading))?.gps).toBe(true);
 });
 
+test('retire une image à l’unité, au clavier : le focus passe à la voisine, puis au choix des fichiers', async ({ page }) => {
+  await page.goto('/');
+  const files = ['un', 'deux', 'trois'].map((name) => ({ name: `${name}.png`, mimeType: 'image/png', buffer: readFileSync(source) }));
+  await fileInput(page).setInputFiles(files);
+  await expect(page.getByRole('heading', { name: '3 images · 3 terminées' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Retirer deux.png de la liste' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: '2 images · 2 terminées' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retirer trois.png de la liste' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Retirer un.png de la liste' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(fileInput(page)).toBeFocused();
+  await expect(page.getByRole('heading', { name: /images? ·/ })).toHaveCount(0);
+});
+
 test('annule le reste du lot : les images restent, marquées annulées, et se relancent ; une relance annulée garde son résultat', async ({ page }) => {
   await page.goto('/');
   // Des images assez grandes pour que l'AVIF prenne du temps : l'annulation a de quoi interrompre.

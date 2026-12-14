@@ -1,6 +1,7 @@
 import { formatSize, plural } from '../format.ts';
 import { outputFormats } from '../processing/formats.ts';
 import type { Item, Queue, Settings } from '../queue/queue.ts';
+import { fileInputId } from './Dropzone.tsx';
 import { PinIcon } from './icons.tsx';
 import { Change, ImageRow } from './ImageRow.tsx';
 import '../styles/image-list.css';
@@ -22,6 +23,14 @@ export function ImageList({ items, queue, settings, downloadNames, onKeepGps }: 
     count('error'),
     count('cancelled'),
   ];
+
+  // Le bouton supprimé emporterait le focus : il passe à l'image voisine, ou au choix des fichiers.
+  function remove(item: Item) {
+    const index = items.indexOf(item);
+    const neighbour = items[index + 1] ?? items[index - 1];
+    document.getElementById(neighbour ? `remove-${String(neighbour.id)}` : fileInputId)?.focus();
+    queue.remove(item.id);
+  }
   const active = working + waiting > 0;
   const canKeep = outputFormats[settings.format].metadata;
   const gpsKept = !settings.stripMetadata && canKeep;
@@ -92,6 +101,7 @@ export function ImageList({ items, queue, settings, downloadNames, onKeepGps }: 
             downloadName={downloadNames.get(item.id)}
             settings={settings}
             onRelaunch={(reduce) => { queue.relaunch(item.id, settings, reduce); }}
+            onRemove={() => { remove(item); }}
           />
         ))}
       </ul>

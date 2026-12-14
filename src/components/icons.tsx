@@ -9,6 +9,14 @@ export function DownloadIcon() {
   );
 }
 
+export function CloseIcon() {
+  return (
+    <svg {...common} strokeWidth={2} strokeLinecap="square">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
 export function WarningIcon() {
   return (
     <svg {...common} strokeWidth={2.2}>

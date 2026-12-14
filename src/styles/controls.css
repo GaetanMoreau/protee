@@ -67,9 +67,20 @@
   border: var(--border);
   background: var(--color-background);
   color: var(--color-text);
+  cursor: pointer;
 
   &:hover {
     background: var(--color-checker);
+  }
+}
+
+/* Action secondaire, sans cadre : elle ne doit pas peser autant que le téléchargement voisin. */
+.icon-button--quiet {
+  border-color: transparent;
+  color: var(--color-text-subtle);
+
+  &:hover {
+    color: var(--color-text);
   }
 }
 

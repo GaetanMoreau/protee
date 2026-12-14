@@ -5,6 +5,9 @@ interface Props {
   onFiles: (files: FileList) => void;
 }
 
+/** Champ de choix des fichiers : le focus y revient quand la liste se vide. */
+export const fileInputId = 'file-input';
+
 /** Choix des fichiers au clavier ou à la souris ; le dépôt, lui, est accepté sur toute la page. */
 export function Dropzone({ onFiles }: Props) {
   return (
@@ -17,6 +20,7 @@ export function Dropzone({ onFiles }: Props) {
       <span className="dropzone-button">+ Ajouter des images</span>
       <input
         className="visually-hidden"
+        id={fileInputId}
         type="file"
         multiple
         accept={acceptAttribute}

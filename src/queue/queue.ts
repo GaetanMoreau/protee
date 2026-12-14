@@ -207,6 +207,11 @@ export class Queue {
     }
   }
 
+  /** Retire une image, en cours ou non : son traitement s'arrête, ses adresses sont libérées. */
+  remove(id: number) {
+    this.#remove((item) => item.id === id);
+  }
+
   removeFailed() {
     this.#remove((item) => item.state.kind === 'error' || item.state.kind === 'cancelled');
   }

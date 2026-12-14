@@ -3,7 +3,7 @@ import type { Size } from '../processing/dimensions.ts';
 import { outputFormats } from '../processing/formats.ts';
 import { isOutdated, settingsFor, type Item, type Settings } from '../queue/queue.ts';
 import { compareHash } from '../route.ts';
-import { DownloadIcon, WarningIcon } from './icons.tsx';
+import { CloseIcon, DownloadIcon, WarningIcon } from './icons.tsx';
 import { stageLabel, stageShare } from './status.ts';
 
 interface Props {
@@ -13,9 +13,10 @@ interface Props {
   /** Réglages affichés : ceux d'une image terminée peuvent être plus anciens. */
   settings: Settings;
   onRelaunch: (reduce: boolean) => void;
+  onRemove: () => void;
 }
 
-export function ImageRow({ item, downloadName, settings, onRelaunch }: Props) {
+export function ImageRow({ item, downloadName, settings, onRelaunch, onRemove }: Props) {
   const { file, state } = item;
   const { format, stripMetadata } = state.kind === 'done' ? state.output.settings : settingsFor(item, settings);
   const gpsKept = !stripMetadata && outputFormats[format].metadata;
@@ -89,6 +90,15 @@ export function ImageRow({ item, downloadName, settings, onRelaunch }: Props) {
           </button>
         </div>
       )}
+      <button
+        type="button"
+        className="icon-button icon-button--quiet image-row-remove"
+        id={`remove-${String(item.id)}`}
+        aria-label={`Retirer ${file.name} de la liste`}
+        onClick={onRemove}
+      >
+        <CloseIcon />
+      </button>
     </li>
   );
 }
