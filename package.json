@@ -14,11 +14,16 @@
     "preview": "npm run build && wrangler dev",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "e2e": "playwright test",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/resize": "^2.1.1",
+    "@jsquash/webp": "^1.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

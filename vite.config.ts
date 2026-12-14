@@ -13,6 +13,9 @@ const isolationHeaders = {
 export default defineConfig({
   plugins: [react()],
   server: { headers: isolationHeaders },
+  // En module ES, les import() du worker restent des fichiers séparés, chargés à la demande ;
+  // au format par défaut (IIFE), tous les encodeurs seraient inclus dans le worker.
+  worker: { format: 'es' },
   test: {
     projects: [
       {
