@@ -1,9 +1,10 @@
 import { formatChange, formatDimensions, formatSize } from '../format.ts';
 import type { Size } from '../processing/dimensions.ts';
-import { outputFormats, type OutputFormat } from '../processing/formats.ts';
-import type { Progress } from '../processing/pipeline.ts';
-import { isOutdated, type Item, type Settings } from '../queue/queue.ts';
+import { outputFormats } from '../processing/formats.ts';
+import { isOutdated, settingsFor, type Item, type Settings } from '../queue/queue.ts';
+import { compareHash } from '../route.ts';
 import { DownloadIcon, WarningIcon } from './icons.tsx';
+import { stageLabel, stageShare } from './status.ts';
 
 interface Props {
   item: Item;
@@ -14,16 +15,9 @@ interface Props {
   onRelaunch: (reduce: boolean) => void;
 }
 
-// Les encodeurs ne disent pas où ils en sont : la barre avance par étape.
-const stages: Record<Progress['stage'], { share: number; label: (format: OutputFormat) => string }> = {
-  decode: { share: 0.15, label: () => 'Décodage' },
-  resize: { share: 0.35, label: () => 'Redimensionnement' },
-  encode: { share: 0.6, label: (format) => `Encodage ${outputFormats[format].label}` },
-};
-
 export function ImageRow({ item, downloadName, settings, onRelaunch }: Props) {
   const { file, state } = item;
-  const { format, stripMetadata } = state.kind === 'done' ? state.output.settings : settings;
+  const { format, stripMetadata } = state.kind === 'done' ? state.output.settings : settingsFor(item, settings);
   const gpsKept = !stripMetadata && outputFormats[format].metadata;
   const inProgress = state.kind === 'waiting' || state.kind === 'working' || state.kind === 'done';
   return (
@@ -34,7 +28,9 @@ export function ImageRow({ item, downloadName, settings, onRelaunch }: Props) {
         <span className="thumbnail thumbnail--empty" />
       )}
       <div className="image-row-name">
-        <p className="image-row-title">{file.name}</p>
+        <p className="image-row-title" id={`image-${String(item.id)}`} tabIndex={-1}>
+          {file.name}
+        </p>
         <p className="image-row-meta">{describe(item)}</p>
       </div>
       {isOutdated(item, settings) && <span className="tag tag--muted">Réglages modifiés</span>}
@@ -46,11 +42,11 @@ export function ImageRow({ item, downloadName, settings, onRelaunch }: Props) {
             className="meter"
             role="progressbar"
             aria-label={`Progression de ${file.name}`}
-            aria-valuetext={stages[state.progress.stage].label(format)}
+            aria-valuetext={stageLabel(state.progress, format)}
           >
-            <div className="meter-fill" style={{ inlineSize: `${String(stages[state.progress.stage].share * 100)}%` }} />
+            <div className="meter-fill" style={{ inlineSize: `${String(stageShare(state.progress) * 100)}%` }} />
           </div>
-          <span className="image-row-status">{stages[state.progress.stage].label(format)}</span>
+          <span className="image-row-status">{stageLabel(state.progress, format)}</span>
         </div>
       )}
       {state.kind === 'done' && (
@@ -59,6 +55,9 @@ export function ImageRow({ item, downloadName, settings, onRelaunch }: Props) {
             {formatSize(file.size)} → <span className="sizes-after">{formatSize(state.output.blob.size)}</span>
           </span>
           <Change before={file.size} after={state.output.blob.size} />
+          <a className="link" id={`compare-${String(item.id)}`} href={compareHash(item.id)} aria-label={`Comparer ${file.name}`}>
+            Comparer
+          </a>
           <a className="icon-button" href={state.output.url} download={downloadName} aria-label={`Télécharger ${downloadName ?? ''}`}>
             <DownloadIcon />
           </a>

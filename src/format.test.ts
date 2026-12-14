@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatChange, formatDimensions, formatSize } from './format.ts';
+import { describeSettings, formatChange, formatDimensions, formatSize } from './format.ts';
 
 // Espaces d'Intl en français : fine insécable devant l'unité et entre les milliers, insécable devant %.
 const thin = ' ';
@@ -39,5 +39,20 @@ describe('formatChange', () => {
 describe('formatDimensions', () => {
   it('sépare les milliers', () => {
     expect(formatDimensions({ width: 24_000, height: 6_000 })).toBe(`24${thin}000 × 6${thin}000`);
+  });
+});
+
+describe('describeSettings', () => {
+  const avif = { format: 'avif', quality: 62, maxWidth: 1920, maxHeight: undefined, stripMetadata: false } as const;
+
+  it('ne cite que ce qui compte pour le format', () => {
+    expect(describeSettings(avif)).toBe('AVIF, qualité 62, 1920 px de large max, métadonnées retirées');
+    expect(describeSettings({ ...avif, format: 'png', maxWidth: undefined })).toBe('PNG, métadonnées gardées');
+  });
+
+  it('donne les deux limites quand il y en a deux', () => {
+    expect(describeSettings({ ...avif, format: 'webp', maxHeight: 1080, stripMetadata: true })).toBe(
+      'WebP, qualité 62, 1920 × 1080 px max, métadonnées retirées',
+    );
   });
 });

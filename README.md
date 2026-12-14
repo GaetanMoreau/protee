@@ -16,11 +16,11 @@ Ce qui marche aujourd'hui :
 - orientation des photos de téléphone respectée ;
 - position GPS et autres métadonnées retirées par défaut, ou gardées sur demande (sauf en AVIF) ;
 - téléchargement image par image ou de tout en zip ;
-- une erreur sur une image n'arrête pas les autres.
+- une erreur sur une image n'arrête pas les autres ;
+- comparaison avant/après, au curseur ou côte à côte, avec zoom, et réglages propres à une image.
 
 Ce qui arrive :
 
-- comparaison avant/après ;
 - fonctionnement hors ligne ;
 - affichage adapté au téléphone.
 

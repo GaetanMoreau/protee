@@ -1,6 +1,12 @@
+import { listHash } from './route.ts';
 import './styles/header.css';
 
-export function Header() {
+interface Props {
+  /** Nom de l'image comparée : l'accroche laisse place au chemin de retour vers la liste. */
+  current?: string | undefined;
+}
+
+export function Header({ current }: Props) {
   return (
     <header className="header">
       <h1 className="brand">
@@ -11,7 +17,17 @@ export function Header() {
         </svg>
         Proteus
       </h1>
-      <p className="tagline">Convertir et compresser des images. Rien n’est envoyé : tout se passe dans ce navigateur.</p>
+      {current ? (
+        <nav className="breadcrumb" aria-label="Fil d’Ariane">
+          <a href={listHash}>← Toutes les images</a>
+          <span aria-hidden="true">/</span>
+          <span className="breadcrumb-current" aria-current="page">
+            {current}
+          </span>
+        </nav>
+      ) : (
+        <p className="tagline">Convertir et compresser des images. Rien n’est envoyé : tout se passe dans ce navigateur.</p>
+      )}
       <p className="badge">Aucune image envoyée</p>
     </header>
   );

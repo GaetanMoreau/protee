@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Comparison } from './components/Comparison.tsx';
+import { ComparisonPanel } from './components/ComparisonPanel.tsx';
 import { Dropzone } from './components/Dropzone.tsx';
 import { ImageList } from './components/ImageList.tsx';
 import { SettingsPanel } from './components/SettingsPanel.tsx';
@@ -6,6 +8,7 @@ import { Header } from './Header.tsx';
 import { uniqueNames } from './processing/formats.ts';
 import { isDone, type Settings } from './queue/queue.ts';
 import { useQueue } from './queue/useQueue.ts';
+import { comparedId, useHash } from './route.ts';
 import './styles/layout.css';
 
 const defaultSettings: Settings = {
@@ -19,6 +22,8 @@ const defaultSettings: Settings = {
 export function App() {
   const [settings, setSettings] = useState(defaultSettings);
   const [items, queue] = useQueue(settings);
+  const hash = useHash();
+  const compared = items.find((item) => item.id === comparedId(hash));
 
   // Un même nom pour la ligne et dans le zip : `photo.webp`, `photo-2.webp`…
   const downloadNames = useMemo(() => {
@@ -44,32 +49,61 @@ export function App() {
     };
   }, [queue, settings]);
 
+  // De retour sur la liste, le focus revient au lien « Comparer » de l'image quittée, ou à son nom
+  // si elle est en cours de relance.
+  const lastCompared = useRef<number>(undefined);
+  const comparedKey = compared?.id;
+  useEffect(() => {
+    if (comparedKey !== undefined) {
+      lastCompared.current = comparedKey;
+      return;
+    }
+    if (lastCompared.current === undefined) return;
+    const id = String(lastCompared.current);
+    (document.getElementById(`compare-${id}`) ?? document.getElementById(`image-${id}`))?.focus();
+    lastCompared.current = undefined;
+  }, [comparedKey]);
+
   return (
     <>
-      <Header />
+      <Header current={compared?.file.name} />
       <main className="workspace">
-        <section className="images" aria-label="Images">
-          <Dropzone onFiles={(files) => { queue.add(files, settings); }} />
-          {items.length > 0 && (
-            <ImageList
-              items={items}
+        {compared ? (
+          <>
+            <Comparison key={compared.id} item={compared} settings={settings} />
+            <ComparisonPanel
+              item={compared}
               queue={queue}
               settings={settings}
-              downloadNames={downloadNames}
-              onKeepGps={() => { setSettings({ ...settings, stripMetadata: false }); }}
+              downloadName={downloadNames.get(compared.id)}
             />
-          )}
-          <p className="privacy-note">
-            Vos images ne quittent pas cet ordinateur. Vérifiez-le : outils de développement, onglet Réseau.
-          </p>
-        </section>
-        <SettingsPanel
-          settings={settings}
-          onChange={setSettings}
-          items={items}
-          queue={queue}
-          downloadNames={downloadNames}
-        />
+          </>
+        ) : (
+          <>
+            <section className="images" aria-label="Images">
+              <Dropzone onFiles={(files) => { queue.add(files, settings); }} />
+              {items.length > 0 && (
+                <ImageList
+                  items={items}
+                  queue={queue}
+                  settings={settings}
+                  downloadNames={downloadNames}
+                  onKeepGps={() => { setSettings({ ...settings, stripMetadata: false }); }}
+                />
+              )}
+              <p className="privacy-note">
+                Vos images ne quittent pas cet ordinateur. Vérifiez-le : outils de développement, onglet Réseau.
+              </p>
+            </section>
+            <SettingsPanel
+              settings={settings}
+              onChange={setSettings}
+              items={items}
+              queue={queue}
+              downloadNames={downloadNames}
+            />
+          </>
+        )}
       </main>
     </>
   );

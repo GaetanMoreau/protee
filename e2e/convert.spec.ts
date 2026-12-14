@@ -145,3 +145,47 @@ test('annule le reste du lot : les images restent, marquées annulées, et se re
   await page.getByRole('button', { name: 'Retirer les images en erreur' }).click();
   await expect(page.getByRole('heading', { name: '1 image' })).toBeVisible();
 });
+
+test('compare avant et après, au clavier, avec des réglages propres à l’image', async ({ page }) => {
+  await page.goto('/');
+  await fileInput(page).setInputFiles([source]);
+  await page.getByRole('link', { name: 'Comparer source.png' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Comparaison avant/après de source.png' })).toBeFocused();
+  await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' })).toContainText('source.png');
+  await expect(page.getByRole('img', { name: 'Avant : source.png' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Après : source.webp' })).toBeVisible();
+
+  const separation = page.getByRole('slider', { name: 'Séparation entre avant et après' });
+  await separation.focus();
+  for (let i = 0; i < 3; i++) await separation.press('ArrowLeft');
+  await expect(separation).toHaveValue('47');
+
+  const fit = page.getByRole('button', { name: 'Ajuster' });
+  await expect(fit).toHaveAttribute('aria-pressed', 'true');
+  const zoom = page.getByRole('group', { name: 'Zoom' }).locator('output');
+  const fitted = await zoom.textContent();
+  await page.getByRole('button', { name: 'Zoomer', exact: true }).click();
+  await expect(fit).toHaveAttribute('aria-pressed', 'false');
+  await expect(zoom).not.toHaveText(fitted ?? '');
+
+  await page.getByRole('radio', { name: 'Côte à côte' }).check();
+  await expect(separation).toBeHidden();
+  await expect(page.getByRole('img', { name: 'Après : source.webp' })).toBeVisible();
+
+  // Réglages propres : seule cette image passe en PNG ; les réglages communs restent en WebP.
+  await expect(page.getByRole('radio', { name: 'PNG' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Réglages propres à cette image' }).check();
+  await page.getByRole('radio', { name: 'PNG' }).check();
+  await expect(page.getByRole('link', { name: 'Télécharger source.png' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Retour à la liste' }).click();
+  await expect(page.getByRole('link', { name: 'Comparer source.png' })).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'WebP' })).toBeChecked();
+  await expect(page.getByText('Réglages modifiés')).toBeHidden();
+
+  // Le bouton Retour du navigateur fait l'aller-retour.
+  await page.getByRole('link', { name: 'Comparer source.png' }).click();
+  await page.goBack();
+  await expect(page.getByRole('link', { name: 'Comparer source.png' })).toBeVisible();
+});

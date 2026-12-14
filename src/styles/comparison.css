@@ -1,0 +1,184 @@
+.compare {
+  display: flex;
+  flex: 999 1 640px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.compare-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px var(--space-5);
+  border-bottom: var(--border);
+}
+
+.zoom {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+
+  & .icon-button {
+    font-size: var(--text-large);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  & .button {
+    margin-left: 6px;
+  }
+}
+
+.zoom-value {
+  min-width: 54px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+/* La zone d'affichage prend la hauteur restante ; une image zoomée y défile au lieu de l'agrandir. */
+.compare-view {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-height: 560px;
+  background: var(--checker);
+}
+
+.compare-view--sides {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  & .compare-stage + .compare-stage {
+    border-left: var(--border);
+  }
+}
+
+.compare-stage {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-5);
+  overflow: auto;
+}
+
+/* Marges automatiques plutôt que centrage en grille : une image plus grande que la zone reste entièrement accessible au défilement. */
+.compare-frame {
+  position: relative;
+  flex: none;
+  margin: auto;
+  outline: var(--border);
+}
+
+.compare-frame--pixelated img {
+  image-rendering: pixelated;
+}
+
+.compare-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.compare-image--after {
+  clip-path: inset(0 0 0 var(--split, 0));
+}
+
+.compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--split);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-text);
+  pointer-events: none;
+}
+
+/* Le vrai curseur, transparent, couvre l'image : on le saisit n'importe où, on le règle aux flèches. */
+.compare-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  appearance: none;
+
+  &::-webkit-slider-thumb {
+    width: 2px;
+    height: 100%;
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: 2px;
+    height: 100%;
+    border: 0;
+  }
+}
+
+.compare-handle {
+  position: absolute;
+  top: 50%;
+  left: var(--split);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: var(--border);
+  background: var(--color-accent);
+  color: var(--color-text);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.compare-range:focus-visible ~ .compare-handle {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.compare-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 8px;
+  border: var(--border);
+  background: var(--color-background);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.compare-label--after {
+  right: 12px;
+  left: auto;
+}
+
+.compare-label-word {
+  text-transform: uppercase;
+}
+
+.compare-status {
+  margin: auto;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border);
+  background: var(--color-background);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.compare-status--floating {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--space-3);
+  left: 50%;
+  margin: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+}

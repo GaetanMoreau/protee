@@ -29,9 +29,10 @@ export interface ItemError {
   message: string;
 }
 
+/** Pendant une relance, `previous` garde le résultat précédent à l'écran jusqu'à l'arrivée du nouveau. */
 export type ItemState =
-  | { kind: 'waiting' }
-  | { kind: 'working'; progress: Progress }
+  | { kind: 'waiting'; previous: Output | undefined }
+  | { kind: 'working'; progress: Progress; previous: Output | undefined }
   | { kind: 'done'; output: Output }
   | { kind: 'error'; error: ItemError }
   | { kind: 'cancelled' };
@@ -45,6 +46,8 @@ export interface Item {
   gps: boolean | undefined;
   /** Réessayée en réduisant l'image dès le décodage, après un manque de mémoire. */
   reduced: boolean;
+  /** Réglages propres à cette image, à la place des réglages communs. */
+  override: Settings | undefined;
   state: ItemState;
 }
 
@@ -54,6 +57,8 @@ export type DoneItem = Item & { state: { kind: 'done' } };
 const reducedPixels = 16_777_216;
 // L'EXIF d'un JPEG est en tête de fichier ; inutile de lire toute la photo pour le trouver.
 const jpegHeaderBytes = 256 * 1024;
+// Un curseur ou un nombre en cours de saisie change à chaque pas : on attend qu'il se pose.
+export const settleDelay = 300;
 
 const messages: Record<ErrorKind | 'unsupported', string> = {
   unsupported: 'Format non pris en charge : seulement JPEG, PNG, WebP, AVIF et GIF.',
@@ -70,6 +75,13 @@ export function isActive(item: Item): boolean {
   return item.state.kind === 'waiting' || item.state.kind === 'working';
 }
 
+/** Résultat à montrer : celui de l'image terminée, ou le précédent pendant une relance. */
+export function shownOutput(state: ItemState): Output | undefined {
+  if (state.kind === 'done') return state.output;
+  if (state.kind === 'waiting' || state.kind === 'working') return state.previous;
+  return undefined;
+}
+
 /** Les réglages qui comptent pour ce format : la qualité du PNG ou les métadonnées de l'AVIF n'y changent rien. */
 function effective(settings: Settings): string {
   const { lossy, metadata } = outputFormats[settings.format];
@@ -80,9 +92,14 @@ function effective(settings: Settings): string {
   });
 }
 
-/** Image terminée avec d'autres réglages que ceux affichés. */
-export function isOutdated(item: Item, settings: Settings): item is DoneItem {
-  return item.state.kind === 'done' && effective(item.state.output.settings) !== effective(settings);
+/** Réglages qui s'appliquent à l'image : les siens s'il y en a, sinon les communs. */
+export function settingsFor(item: Item, common: Settings): Settings {
+  return item.override ?? common;
+}
+
+/** Image terminée avec d'autres réglages que ceux qui s'appliquent à elle aujourd'hui. */
+export function isOutdated(item: Item, common: Settings): item is DoneItem {
+  return item.state.kind === 'done' && effective(item.state.output.settings) !== effective(settingsFor(item, common));
 }
 
 /**
@@ -97,6 +114,7 @@ export class Queue {
   readonly #listeners = new Set<() => void>();
   readonly #jobs = new Map<number, AbortController>();
   readonly #metadata = new Map<number, Promise<PhotoMetadata | undefined>>();
+  readonly #overrideTimers = new Map<number, ReturnType<typeof setTimeout>>();
   #nextId = 0;
 
   constructor(settings: Settings) {
@@ -118,9 +136,10 @@ export class Queue {
       // Un type vide (extension inconnue du système) est tenté quand même : le décodeur tranchera.
       if (file.type !== '' && !acceptedInputTypes.includes(file.type)) {
         const error = { kind: 'unsupported', message: messages.unsupported } as const;
-        return { id, file, preview: undefined, gps: undefined, reduced: false, state: { kind: 'error', error } };
+        return { id, file, preview: undefined, gps: undefined, reduced: false, override: undefined, state: { kind: 'error', error } };
       }
-      return { id, file, preview: URL.createObjectURL(file), gps: undefined, reduced: false, state: { kind: 'waiting' } };
+      const preview = URL.createObjectURL(file);
+      return { id, file, preview, gps: undefined, reduced: false, override: undefined, state: { kind: 'waiting', previous: undefined } };
     });
     this.#commit([...this.#items, ...added]);
     for (const item of added) {
@@ -141,7 +160,26 @@ export class Queue {
   setSettings(settings: Settings) {
     if (JSON.stringify(settings) === JSON.stringify(this.#settings)) return;
     this.#settings = settings;
-    for (const item of this.#items) if (isActive(item)) this.#start(item.id);
+    for (const item of this.#items) if (isActive(item) && !item.override) this.#start(item.id);
+  }
+
+  /**
+   * Donne à une image ses propres réglages (undefined : retour aux réglages communs). Elle est
+   * relancée quand ils se sont posés, sauf si son résultat correspond déjà.
+   */
+  setOverride(id: number, override: Settings | undefined) {
+    this.#update(id, (item) => ({ ...item, override }));
+    clearTimeout(this.#overrideTimers.get(id));
+    this.#overrideTimers.set(
+      id,
+      setTimeout(() => {
+        this.#overrideTimers.delete(id);
+        const item = this.#items.find((candidate) => candidate.id === id);
+        if (!item || (item.state.kind === 'error' && item.state.error.kind === 'unsupported')) return;
+        if (item.state.kind === 'done' && !isOutdated(item, this.#settings)) return;
+        this.#start(id);
+      }, settleDelay),
+    );
   }
 
   /** Relance une image annulée ou en erreur ; `reduce` la réduit dès le décodage. */
@@ -181,9 +219,9 @@ export class Queue {
     const controller = new AbortController();
     const { signal } = controller;
     this.#jobs.set(id, controller);
-    this.#update(id, (current) => ({ ...current, state: { kind: 'waiting' } }));
+    this.#update(id, (current) => ({ ...current, state: { kind: 'waiting', previous: shownOutput(current.state) } }));
 
-    const settings = this.#settings;
+    const settings = settingsFor(item, this.#settings);
     const { format, quality, maxWidth, maxHeight, stripMetadata } = settings;
     const job = async () => {
       const exif = stripMetadata ? undefined : (await this.#metadata.get(id))?.exif;
@@ -191,7 +229,10 @@ export class Queue {
       return processInWorker(item.file, options, {
         signal,
         onProgress: (progress) => {
-          this.#update(id, (current) => ({ ...current, state: { kind: 'working', progress } }));
+          this.#update(id, (current) => ({
+            ...current,
+            state: { kind: 'working', progress, previous: shownOutput(current.state) },
+          }));
         },
       });
     };
@@ -228,7 +269,8 @@ export class Queue {
       this.#items.map((item) => {
         if (item.id !== id) return item;
         const next = change(item);
-        if (item.state.kind === 'done' && next.state !== item.state) URL.revokeObjectURL(item.state.output.url);
+        const shown = shownOutput(item.state);
+        if (shown && shown !== shownOutput(next.state)) URL.revokeObjectURL(shown.url);
         return next;
       }),
     );
@@ -237,11 +279,14 @@ export class Queue {
   #remove(predicate: (item: Item) => boolean) {
     const [removed, kept] = [this.#items.filter(predicate), this.#items.filter((item) => !predicate(item))];
     for (const item of removed) {
+      clearTimeout(this.#overrideTimers.get(item.id));
+      this.#overrideTimers.delete(item.id);
       this.#jobs.get(item.id)?.abort();
       this.#jobs.delete(item.id);
       this.#metadata.delete(item.id);
       if (item.preview) URL.revokeObjectURL(item.preview);
-      if (item.state.kind === 'done') URL.revokeObjectURL(item.state.output.url);
+      const shown = shownOutput(item.state);
+      if (shown) URL.revokeObjectURL(shown.url);
     }
     this.#commit(kept);
   }

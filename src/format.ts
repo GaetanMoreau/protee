@@ -1,4 +1,6 @@
 import type { Size } from './processing/dimensions.ts';
+import { outputFormats } from './processing/formats.ts';
+import type { Settings } from './queue/queue.ts';
 
 const megabytes = new Intl.NumberFormat('fr-FR', { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 });
 const kilobytes = new Intl.NumberFormat('fr-FR', { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 });
@@ -27,4 +29,16 @@ export function formatDimensions({ width, height }: Size): string {
 
 export function plural(count: number, singular: string, pluralForm: string): string {
   return `${String(count)} ${count === 1 ? singular : pluralForm}`;
+}
+
+/** Résumé d'une ligne : « AVIF, qualité 62, 1920 px de large max, métadonnées retirées ». */
+export function describeSettings({ format, quality, maxWidth, maxHeight, stripMetadata }: Settings): string {
+  const { label, lossy, metadata } = outputFormats[format];
+  const parts: string[] = [label];
+  if (lossy) parts.push(`qualité ${String(quality)}`);
+  if (maxWidth && maxHeight) parts.push(`${String(maxWidth)} × ${String(maxHeight)} px max`);
+  else if (maxWidth) parts.push(`${String(maxWidth)} px de large max`);
+  else if (maxHeight) parts.push(`${String(maxHeight)} px de haut max`);
+  parts.push(stripMetadata || !metadata ? 'métadonnées retirées' : 'métadonnées gardées');
+  return parts.join(', ');
 }
