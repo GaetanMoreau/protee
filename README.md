@@ -12,8 +12,6 @@ Démo : https://proteus.gaetan-moreau.fr
 
 ## État
 
-En développement.
-
 Ce qui marche aujourd'hui :
 
 - plusieurs images à la fois, en JPEG, PNG, WebP, AVIF, GIF (première image seulement) ou HEIC (photos d'iPhone), avec file d'attente, progression et annulation ;

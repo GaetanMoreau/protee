@@ -45,6 +45,8 @@ export default defineConfig({
           '**/*.{js,css,html,svg,png,woff2,webmanifest}',
           'assets/{squoosh_resize,squooshhqx,jsquash_magic_kernel}_bg-*.wasm',
         ],
+        // L'image de partage ne sert qu'aux réseaux sociaux, jamais à l'application.
+        globIgnores: ['og.png'],
         navigateFallback: 'index.html',
         clientsClaim: true,
         runtimeCaching: [
