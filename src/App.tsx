@@ -82,7 +82,7 @@ export function App() {
 
   return (
     <main>
-      <h1>Protée</h1>
+      <h1>Proteus</h1>
       <p>Conversion et compression d’images, entièrement dans votre navigateur.</p>
 
       <form onSubmit={(event) => void handleSubmit(event)}>

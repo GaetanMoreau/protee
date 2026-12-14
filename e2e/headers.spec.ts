@@ -12,7 +12,7 @@ test('la page est isolée et protégée par les en-têtes de sécurité', async 
   expect(headers['cross-origin-opener-policy']).toBe('same-origin');
   expect(headers['cross-origin-embedder-policy']).toBe('require-corp');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Protée' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Proteus' })).toBeVisible();
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   // Une violation de la CSP apparaît comme une erreur dans la console.
   expect(errors).toEqual([]);
@@ -23,6 +23,6 @@ test('une adresse inconnue renvoie l’application, avec les mêmes en-têtes', 
   const response = await page.goto('/dossier/page-inconnue');
   expect(response?.status()).toBe(200);
   expect(response?.headers()['content-security-policy']).toContain("connect-src 'self'");
-  await expect(page.getByRole('heading', { level: 1, name: 'Protée' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Proteus' })).toBeVisible();
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
 });

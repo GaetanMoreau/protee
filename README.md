@@ -1,8 +1,8 @@
-# Protée
+# Proteus
 
-Protée convertit et compresse des images directement dans le navigateur, sans les envoyer nulle part.
+Proteus convertit et compresse des images directement dans le navigateur, sans les envoyer nulle part.
 
-Démo : https://protee.gaetan-moreau.fr (bientôt en ligne)
+Démo : https://proteus.gaetan-moreau.fr (bientôt en ligne)
 
 ## État
 

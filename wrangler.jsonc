@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "protee",
+  "name": "proteus",
   "compatibility_date": "2026-12-01",
   // Pages plutôt que Workers : le DNS de gaetan-moreau.fr reste chez Vercel, et un domaine
   // personnalisé sur un Worker exige une zone Cloudflare. Pages l'accepte par simple CNAME.
