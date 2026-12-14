@@ -1,0 +1,33 @@
+.offline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  border-bottom: var(--border);
+}
+
+.offline-title {
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: 800;
+  font-stretch: var(--stretch-display);
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+.offline-text {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-large);
+  line-height: 1.5;
+}
+
+.offline-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}

@@ -73,3 +73,12 @@
     background: var(--color-text);
   }
 }
+
+.badge--offline {
+  background: var(--color-text);
+  color: var(--color-background);
+
+  &::before {
+    content: none;
+  }
+}

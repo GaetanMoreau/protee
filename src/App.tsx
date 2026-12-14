@@ -3,11 +3,13 @@ import { Comparison } from './components/Comparison.tsx';
 import { ComparisonPanel } from './components/ComparisonPanel.tsx';
 import { Dropzone } from './components/Dropzone.tsx';
 import { ImageList } from './components/ImageList.tsx';
+import { OfflineNotice } from './components/OfflineNotice.tsx';
 import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { Header } from './Header.tsx';
 import { uniqueNames } from './processing/formats.ts';
 import { isDone, type Settings } from './queue/queue.ts';
 import { useQueue } from './queue/useQueue.ts';
+import { useCachedFormats, useOnline } from './offline.ts';
 import { comparedId, useHash } from './route.ts';
 import './styles/layout.css';
 
@@ -24,6 +26,8 @@ export function App() {
   const [items, queue] = useQueue(settings);
   const hash = useHash();
   const compared = items.find((item) => item.id === comparedId(hash));
+  const online = useOnline();
+  const cachedFormats = useCachedFormats(online);
 
   // Un même nom pour la ligne et dans le zip : `photo.webp`, `photo-2.webp`…
   const downloadNames = useMemo(() => {
@@ -82,6 +86,7 @@ export function App() {
           <>
             <section className="images" aria-label="Images">
               <Dropzone onFiles={(files) => { queue.add(files, settings); }} />
+              {!online && items.length === 0 && <OfflineNotice cached={cachedFormats} />}
               {items.length > 0 && (
                 <ImageList
                   items={items}

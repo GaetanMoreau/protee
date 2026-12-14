@@ -74,6 +74,11 @@ export function ImageRow({ item, downloadName, settings, onRelaunch }: Props) {
               Réessayer en réduisant
             </button>
           )}
+          {state.error.kind === 'offline' && (
+            <button type="button" className="button button--small" onClick={() => { onRelaunch(false); }}>
+              Réessayer
+            </button>
+          )}
         </div>
       )}
       {state.kind === 'cancelled' && (

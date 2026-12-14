@@ -1,3 +1,5 @@
+import { OfflineIcon } from './components/icons.tsx';
+import { useOnline } from './offline.ts';
 import { listHash } from './route.ts';
 import './styles/header.css';
 
@@ -7,6 +9,7 @@ interface Props {
 }
 
 export function Header({ current }: Props) {
+  const online = useOnline();
   return (
     <header className="header">
       <h1 className="brand">
@@ -28,7 +31,11 @@ export function Header({ current }: Props) {
       ) : (
         <p className="tagline">Convertir et compresser des images. Rien n’est envoyé : tout se passe dans ce navigateur.</p>
       )}
-      <p className="badge">Aucune image envoyée</p>
+      {/* Annoncé quand la connexion tombe ou revient. */}
+      <p className={online ? 'badge' : 'badge badge--offline'} role="status">
+        {!online && <OfflineIcon />}
+        {online ? 'Aucune image envoyée' : 'Hors ligne · tout fonctionne'}
+      </p>
     </header>
   );
 }

@@ -5,8 +5,11 @@ export interface WorkerRequest {
   options: ProcessOptions;
 }
 
-/** memory : l'image dépasse ce que le navigateur peut allouer ; unreadable : fichier abîmé ou mal nommé. */
-export type ErrorKind = 'memory' | 'unreadable' | 'other';
+/**
+ * memory : l'image dépasse ce que le navigateur peut allouer ; unreadable : fichier abîmé ou mal
+ * nommé ; offline : l'encodeur, jamais téléchargé, ne peut pas l'être sans connexion.
+ */
+export type ErrorKind = 'memory' | 'unreadable' | 'offline' | 'other';
 
 export type WorkerResponse =
   | { type: 'progress'; progress: Progress }
@@ -18,6 +21,8 @@ function errorKind(error: unknown): ErrorKind {
   if (error instanceof Error && /memory|OOM|alloc/i.test(error.message)) return 'memory';
   // createImageBitmap rejette ainsi un fichier qu'il ne sait pas décoder.
   if (error instanceof DOMException && error.name === 'InvalidStateError') return 'unreadable';
+  // Le reste du traitement n'a besoin d'aucune requête : hors ligne, c'est le chargement de l'encodeur qui a échoué.
+  if (!navigator.onLine) return 'offline';
   return 'other';
 }
 

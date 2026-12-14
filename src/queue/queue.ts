@@ -60,7 +60,7 @@ const jpegHeaderBytes = 256 * 1024;
 // Un curseur ou un nombre en cours de saisie change à chaque pas : on attend qu'il se pose.
 export const settleDelay = 300;
 
-const messages: Record<ErrorKind | 'unsupported', string> = {
+const messages: Record<Exclude<ErrorKind, 'offline'> | 'unsupported', string> = {
   unsupported: 'Format non pris en charge : seulement JPEG, PNG, WebP, AVIF et GIF.',
   memory: 'Image trop grande pour la mémoire de ce navigateur.',
   unreadable: 'Image illisible : le fichier est peut-être abîmé.',
@@ -255,7 +255,12 @@ export class Queue {
           if (signal.aborted) return;
           const kind = error instanceof ProcessingError ? error.kind : 'other';
           const detail = error instanceof Error ? error.message : String(error);
-          const message = kind === 'other' ? `${messages.other} : ${detail}.` : messages[kind];
+          const message =
+            kind === 'offline'
+              ? `Hors ligne : l’encodeur ${outputFormats[format].label} n’est pas encore sur cet ordinateur. Il se télécharge une fois, en ligne.`
+              : kind === 'other'
+                ? `${messages.other} : ${detail}.`
+                : messages[kind];
           this.#update(id, (current) => ({ ...current, state: { kind: 'error', error: { kind, message } } }));
         },
       )

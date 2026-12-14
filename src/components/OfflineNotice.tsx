@@ -1,0 +1,37 @@
+import { outputFormats, type OutputFormat } from '../processing/formats.ts';
+import '../styles/offline.css';
+
+interface Props {
+  /** Formats dont l'encodeur est sur cet ordinateur ; undefined tant que le cache n'est pas lu. */
+  cached: ReadonlySet<OutputFormat> | undefined;
+}
+
+/** Hors ligne, liste vide : ce qui marche sans connexion, format par format. */
+export function OfflineNotice({ cached }: Props) {
+  return (
+    <section className="offline" aria-labelledby="offline-title">
+      <h2 className="offline-title" id="offline-title">
+        Pas de connexion, pas de problème.
+      </h2>
+      <p className="offline-text">
+        Les encodeurs déjà utilisés sont gardés sur cet ordinateur. Un format jamais choisi doit être téléchargé une
+        fois, en ligne, avant de servir hors ligne.
+      </p>
+      {cached && (
+        <ul className="offline-formats" aria-label="Formats de sortie hors ligne">
+          {(Object.entries(outputFormats) as [OutputFormat, (typeof outputFormats)[OutputFormat]][]).map(([format, { label }]) =>
+            cached.has(format) ? (
+              <li key={format} className="tag">
+                {label} ✓ disponible
+              </li>
+            ) : (
+              <li key={format} className="tag tag--muted">
+                {label} · à télécharger en ligne
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}

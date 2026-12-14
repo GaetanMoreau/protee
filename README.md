@@ -17,11 +17,11 @@ Ce qui marche aujourd'hui :
 - position GPS et autres métadonnées retirées par défaut, ou gardées sur demande (sauf en AVIF) ;
 - téléchargement image par image ou de tout en zip ;
 - une erreur sur une image n'arrête pas les autres ;
-- comparaison avant/après, au curseur ou côte à côte, avec zoom, et réglages propres à une image.
+- comparaison avant/après, au curseur ou côte à côte, avec zoom, et réglages propres à une image ;
+- application installable, qui fonctionne hors ligne une fois chargée.
 
 Ce qui arrive :
 
-- fonctionnement hors ligne ;
 - affichage adapté au téléphone.
 
 ## Vie privée vérifiable
@@ -38,6 +38,14 @@ Pour le vérifier :
 
 Les en-têtes de la page, CSP comprise, sont visibles dans le même onglet, sur la première requête.
 
+Un test de bout en bout fait le même contrôle à chaque modification : il traite des images dans les quatre formats, avec comparaison et zip, et échoue à la moindre requête vers un autre domaine, ou à la moindre tentative bloquée par la CSP.
+
+### Hors ligne
+
+Une fois la page chargée, un service worker garde l'application sur l'ordinateur : elle s'ouvre et fonctionne sans connexion, et peut s'installer comme une application. Chaque encodeur est gardé la première fois que son format sert ; un format jamais choisi doit être téléchargé une fois, en ligne. Hors ligne, la page indique les formats disponibles.
+
+Une nouvelle version prend la main quand tous les onglets de Proteus ont été fermés, jamais au milieu d'un traitement.
+
 ### Métadonnées et position GPS
 
 Par défaut, le fichier produit ne contient aucune métadonnée : le réencodage repart des pixels, donc la position GPS, la date et l'appareil disparaissent. Décocher « Retirer la position GPS et les autres métadonnées » recopie le bloc EXIF d'origine dans le fichier produit (JPEG, WebP et PNG ; l'encodeur AVIF ne l'écrit pas).
@@ -49,7 +57,7 @@ Avant le traitement, Proteus lit l'EXIF des JPEG, PNG et WebP reçus pour signal
 - Interface en React et TypeScript, construite avec Vite.
 - Décodage par le navigateur, puis redimensionnement et encodage avec [jSquash](https://github.com/jamsinclair/jSquash), des encodeurs compilés en WebAssembly.
 - Tout le traitement se fait dans des Web Workers, jusqu'à quatre images à la fois : l'interface ne gèle pas pendant l'encodage.
-- Chaque encodeur n'est téléchargé que la première fois que son format est choisi.
+- Chaque encodeur n'est téléchargé que la première fois que son format est choisi, puis gardé pour le hors ligne ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/) et Workbox).
 - Les en-têtes COOP et COEP isolent la page, ce qui permet à AVIF et Oxipng d'utiliser plusieurs cœurs. Sans eux, ils fonctionnent sur un seul.
 
 ## Développement local
