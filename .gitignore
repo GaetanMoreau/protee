@@ -8,3 +8,5 @@ playwright-report/
 .vitest/
 .dev.vars*
 .env*
+docs/design/
+docs/deploiement.md

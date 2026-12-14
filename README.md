@@ -61,8 +61,6 @@ npm run e2e        # tests de bout en bout sur le build, avec les en-têtes de p
 npm run preview    # le build avec les en-têtes de production, pour essayer à la main
 ```
 
-Hébergement et déploiement : [docs/deploiement.md](docs/deploiement.md).
-
 ## Licence
 
 [MIT](LICENSE)

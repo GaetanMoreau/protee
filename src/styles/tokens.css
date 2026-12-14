@@ -1,40 +1,57 @@
 /*
- * Jetons de la direction artistique, à remplir quand elle sera choisie.
- * En attendant, des valeurs neutres : couleurs système du navigateur (thème clair ou sombre suivi
- * automatiquement), police système, aucun arrondi, échelle d'espacement simple.
+ * Jetons de la direction artistique « Labo clair » (docs/design/README.md).
+ * Le vert acide ne sert que de fond, avec --color-text dessus : jamais en texte ni en trait.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* Couleurs */
-  --color-background: Canvas;
-  --color-surface: Canvas;
-  --color-text: CanvasText;
-  --color-text-muted: GrayText;
-  --color-border: GrayText;
-  --color-accent: AccentColor;
-  --color-accent-text: AccentColorText;
-  --color-focus: Highlight;
-  --color-success: CanvasText;
-  --color-warning: CanvasText;
-  --color-danger: CanvasText;
+  --color-background: #ffffff;
+  --color-text: #0a0a0a;
+  --color-text-muted: #3d3d3a;
+  --color-text-subtle: #5a5a56;
+  --color-border-soft: #d6d6d2;
+  --color-checker: #f0f0ed;
+  --color-accent: #d7ff3a;
 
-  /* Polices */
-  --font-body: system-ui, sans-serif;
-  --font-heading: var(--font-body);
-  --font-mono: ui-monospace, monospace;
+  /* Polices (hébergées avec l'application, voir main.tsx) */
+  --font-body: 'Archivo Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
 
-  /* Rayons */
+  /* Tailles de texte */
+  --text-small: 0.75rem;
+  --text-label: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-large: 0.9375rem;
+  --text-title: 1.25rem;
+  --text-display: 1.875rem;
+
+  /* Largeurs de police : titres larges, grands titres */
+  --stretch-wide: 125%;
+  --stretch-display: 112%;
+  --tracking-caps: 0.06em;
+
+  /* Traits */
+  --border-width: 1.5px;
+  --border: var(--border-width) solid var(--color-text);
+  --border-soft: 1px solid var(--color-border-soft);
+
+  /* Rayons : aucun arrondi */
   --radius-small: 0;
   --radius-medium: 0;
   --radius-large: 0;
   --radius-full: 0;
 
+  /* Damier, motif de la transparence */
+  --checker-size: 20px;
+  --checker: repeating-conic-gradient(var(--color-checker) 0% 25%, var(--color-background) 0% 50%) 0 0 /
+    var(--checker-size) var(--checker-size);
+
   /* Espacements */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
-  --space-3: 1rem;
-  --space-4: 1.5rem;
-  --space-5: 2rem;
-  --space-6: 3rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.75rem;
+  --space-6: 2.25rem;
 }

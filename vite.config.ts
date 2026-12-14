@@ -16,6 +16,8 @@ export default defineConfig({
   // En module ES, les import() du worker restent des fichiers séparés, chargés à la demande ;
   // au format par défaut (IIFE), tous les encodeurs seraient inclus dans le worker.
   worker: { format: 'es' },
+  // Les petites polices seraient incluses en data: dans le CSS, ce que la CSP refuse (font-src 'self').
+  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   test: {
     projects: [
       {

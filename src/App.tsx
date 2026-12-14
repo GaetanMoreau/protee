@@ -1,6 +1,8 @@
 import { useEffect, useId, useState, type SubmitEvent } from 'react';
 import { processInWorker } from './processing/client.ts';
 import { acceptedInputTypes, outputFormats, outputName, type OutputFormat } from './processing/formats.ts';
+import { Header } from './Header.tsx';
+import './styles/app.css';
 
 type Status =
   | { kind: 'idle' }
@@ -81,85 +83,85 @@ export function App() {
   const lossy = outputFormats[format].lossy;
 
   return (
-    <main>
-      <h1>Proteus</h1>
-      <p>Conversion et compression d’images, entièrement dans votre navigateur.</p>
+    <>
+      <Header />
+      <main className="page">
+        <form onSubmit={(event) => void handleSubmit(event)}>
+          <p>
+            <label>
+              Image (ou glissez-la sur la page)
+              <input
+                type="file"
+                name="file"
+                accept={acceptedInputTypes.join(',')}
+                onChange={(event) => { choose(event.currentTarget.files?.[0]); }}
+              />
+            </label>
+          </p>
+          {file && <p>Fichier choisi : {file.name} ({formatSize(file.size)})</p>}
 
-      <form onSubmit={(event) => void handleSubmit(event)}>
-        <p>
-          <label>
-            Image (ou glissez-la sur la page)
-            <input
-              type="file"
-              name="file"
-              accept={acceptedInputTypes.join(',')}
-              onChange={(event) => { choose(event.currentTarget.files?.[0]); }}
-            />
-          </label>
+          <p>
+            <label>
+              Format de sortie
+              <select value={format} onChange={(event) => { setFormat(event.currentTarget.value as OutputFormat); }}>
+                {Object.entries(outputFormats).map(([value, { label }]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </p>
+
+          <p>
+            <label>
+              Qualité
+              <input
+                type="range"
+                min={1}
+                max={100}
+                value={quality}
+                disabled={!lossy}
+                aria-describedby={lossy ? undefined : qualityHint}
+                onChange={(event) => { setQuality(event.currentTarget.valueAsNumber); }}
+              />
+            </label>
+            {/* Affichage visuel seulement : le curseur annonce déjà sa valeur aux lecteurs d'écran. */}
+            <span className="number" aria-hidden="true">{quality}</span>
+            {!lossy && <span id={qualityHint}> Sans objet : le PNG est sans perte.</span>}
+          </p>
+
+          <fieldset>
+            <legend>Taille maximale, en pixels (proportions gardées)</legend>
+            <label>
+              Largeur
+              <input type="number" name="maxWidth" min={1} step={1} />
+            </label>
+            <label>
+              Hauteur
+              <input type="number" name="maxHeight" min={1} step={1} />
+            </label>
+          </fieldset>
+
+          <button type="submit" className="button button--primary" disabled={!file || status.kind === 'working'}>
+            Convertir
+          </button>
+        </form>
+
+        <p role="status">
+          {status.kind === 'working' && 'Conversion en cours…'}
+          {status.kind === 'done' &&
+            `Terminé : ${String(status.width)} × ${String(status.height)} px, ${formatSize(status.size)}.`}
         </p>
-        {file && <p>Fichier choisi : {file.name} ({formatSize(file.size)})</p>}
-
-        <p>
-          <label>
-            Format de sortie
-            <select value={format} onChange={(event) => { setFormat(event.currentTarget.value as OutputFormat); }}>
-              {Object.entries(outputFormats).map(([value, { label }]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </p>
-
-        <p>
-          <label>
-            Qualité
-            <input
-              type="range"
-              min={1}
-              max={100}
-              value={quality}
-              disabled={!lossy}
-              aria-describedby={lossy ? undefined : qualityHint}
-              onChange={(event) => { setQuality(event.currentTarget.valueAsNumber); }}
-            />
-          </label>
-          {/* Affichage visuel seulement : le curseur annonce déjà sa valeur aux lecteurs d'écran. */}
-          <span aria-hidden="true">{quality}</span>
-          {!lossy && <span id={qualityHint}> Sans objet : le PNG est sans perte.</span>}
-        </p>
-
-        <fieldset>
-          <legend>Taille maximale, en pixels (proportions gardées)</legend>
-          <label>
-            Largeur
-            <input type="number" name="maxWidth" min={1} step={1} />
-          </label>
-          <label>
-            Hauteur
-            <input type="number" name="maxHeight" min={1} step={1} />
-          </label>
-        </fieldset>
-
-        <button type="submit" disabled={!file || status.kind === 'working'}>
-          Convertir
-        </button>
-      </form>
-
-      <p role="status">
-        {status.kind === 'working' && 'Conversion en cours…'}
-        {status.kind === 'done' &&
-          `Terminé : ${String(status.width)} × ${String(status.height)} px, ${formatSize(status.size)}.`}
-      </p>
-      {status.kind === 'error' && <p role="alert">La conversion a échoué : {status.message}</p>}
-      {status.kind === 'done' && (
-        <p>
-          <a href={status.url} download={status.name}>
-            Télécharger {status.name}
-          </a>
-        </p>
-      )}
-    </main>
+        {status.kind === 'error' && <p role="alert">La conversion a échoué : {status.message}</p>}
+        {status.kind === 'done' && (
+          <p>
+            <a href={status.url} download={status.name}>
+              Télécharger {status.name}
+            </a>
+          </p>
+        )}
+      </main>
+    </>
   );
 }

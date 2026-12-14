@@ -1,0 +1,58 @@
+/* Trois cases qui se touchent, séparées par des traits, comme dans un tableau. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: var(--border);
+
+  & > * {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: var(--space-4) var(--space-5);
+  }
+}
+
+.brand {
+  gap: var(--space-3);
+  border-right: var(--border);
+  font-size: var(--text-title);
+  font-weight: 800;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.brand-mark-shape {
+  fill: var(--color-text);
+}
+
+.brand-mark-core {
+  fill: var(--color-accent);
+}
+
+.tagline {
+  flex: 1 1 300px;
+  color: var(--color-text-muted);
+}
+
+.badge {
+  gap: var(--space-2);
+  border-left: var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  text-transform: uppercase;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--color-text);
+  }
+}
