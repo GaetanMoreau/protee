@@ -15,6 +15,6 @@ export function saveFile(blob: Blob, name: string) {
   link.href = URL.createObjectURL(blob);
   link.download = name;
   link.click();
-  // Le téléchargement a déjà lu l'adresse ; on la libère au tour suivant.
-  setTimeout(() => { URL.revokeObjectURL(link.href); });
+  // Safari lit l'adresse après le clic : la libérer au tour suivant ferait échouer le téléchargement.
+  setTimeout(() => { URL.revokeObjectURL(link.href); }, 60_000);
 }

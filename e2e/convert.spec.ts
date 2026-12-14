@@ -102,7 +102,7 @@ test('retire la position GPS par défaut et la garde sur demande', async ({ page
   expect(readMetadata(await bytesOf(await downloading))?.gps).toBe(true);
 });
 
-test('annule le reste du lot : les images restent, marquées annulées, et se relancent', async ({ page }) => {
+test('annule le reste du lot : les images restent, marquées annulées, et se relancent ; une relance annulée garde son résultat', async ({ page }) => {
   await page.goto('/');
   // Des images assez grandes pour que l'AVIF prenne du temps : l'annulation a de quoi interrompre.
   // Renvoyée en base64 : un tableau de nombres mettrait plusieurs secondes à passer de la page au test.
@@ -140,10 +140,23 @@ test('annule le reste du lot : les images restent, marquées annulées, et se re
   await page.getByRole('radio', { name: 'WebP' }).check();
   await page.getByRole('button', { name: 'Relancer', exact: true }).first().click();
   await expect(page.getByRole('link', { name: 'Télécharger grande-1.webp' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Relancer', exact: true })).toHaveCount(5);
+  await page.getByRole('button', { name: 'Relancer', exact: true }).first().click();
+  await expect(page.getByRole('link', { name: 'Télécharger grande-2.webp' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Relancer', exact: true })).toHaveCount(4);
+
+  // Relance des terminées en AVIF, annulée en cours : elles retrouvent leur WebP, toujours téléchargeable.
+  await page.getByRole('radio', { name: 'AVIF' }).check();
+  await page.getByRole('button', { name: 'Relancer les 2 terminées' }).click();
+  await page.getByRole('button', { name: 'Annuler le reste' }).click();
+  await expect(page.getByRole('heading', { name: '6 images · 2 terminées · 4 annulées' })).toBeVisible();
+  for (const name of ['grande-1.webp', 'grande-2.webp']) {
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('link', { name: `Télécharger ${name}` }).click();
+    expect((await bytesOf(await downloading)).length).toBeGreaterThan(0);
+  }
 
   await page.getByRole('button', { name: 'Retirer les images en erreur' }).click();
-  await expect(page.getByRole('heading', { name: '1 image · 1 terminée' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2 images · 2 terminées' })).toBeVisible();
 });
 
 test('compare avant et après, au clavier, avec des réglages propres à l’image', async ({ page }) => {

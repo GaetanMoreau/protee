@@ -195,12 +195,16 @@ export class Queue {
     for (const item of this.#items) if (isOutdated(item, settings)) this.#start(item.id);
   }
 
+  /** Une image annulée pendant une relance retrouve son résultat précédent ; les autres passent à « Annulée ». */
   cancelRemaining() {
     for (const item of this.#items) {
       if (!isActive(item)) continue;
       this.#jobs.get(item.id)?.abort();
       this.#jobs.delete(item.id);
-      this.#update(item.id, (current) => ({ ...current, state: { kind: 'cancelled' } }));
+      this.#update(item.id, (current) => {
+        const previous = shownOutput(current.state);
+        return { ...current, state: previous ? { kind: 'done', output: previous } : { kind: 'cancelled' } };
+      });
     }
   }
 
