@@ -37,3 +37,64 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Survol de fichiers : toute la page devient la zone de dépôt. Le calque laisse passer les
+   événements de glisser-déposer vers la page, qui reçoit le dépôt. */
+.drop-overlay {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  padding: var(--space-4);
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+.drop-overlay-frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--color-text);
+  text-align: center;
+
+  & svg {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.drop-overlay-title {
+  font-size: var(--text-display);
+  font-weight: 800;
+  font-stretch: var(--stretch-wide);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.drop-overlay-hint {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  text-transform: uppercase;
+}
+
+.commitments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 0;
+  padding: 0;
+  border-bottom: var(--border);
+  list-style: none;
+
+  & li {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-label);
+    line-height: 1.4;
+  }
+
+  & li + li {
+    border-left: var(--border-soft);
+  }
+}

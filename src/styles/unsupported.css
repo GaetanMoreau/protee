@@ -1,0 +1,29 @@
+.unsupported {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  justify-content: center;
+  padding: var(--space-6) var(--space-5);
+
+  & svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.unsupported-title {
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: 800;
+  font-stretch: var(--stretch-display);
+  line-height: 1.15;
+}
+
+.unsupported-text {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-large);
+  line-height: 1.5;
+}

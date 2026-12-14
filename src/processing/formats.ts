@@ -1,9 +1,10 @@
 // `metadata` : l'EXIF d'origine peut être recopié dans le fichier produit (l'encodeur AVIF ne l'écrit pas).
+// `threads` : l'encodeur utilise plusieurs cœurs si la page est isolée (COOP et COEP).
 export const outputFormats = {
-  avif: { label: 'AVIF', mimeType: 'image/avif', extension: 'avif', lossy: true, alpha: true, metadata: false },
-  webp: { label: 'WebP', mimeType: 'image/webp', extension: 'webp', lossy: true, alpha: true, metadata: true },
-  jpeg: { label: 'JPEG', mimeType: 'image/jpeg', extension: 'jpg', lossy: true, alpha: false, metadata: true },
-  png: { label: 'PNG', mimeType: 'image/png', extension: 'png', lossy: false, alpha: true, metadata: true },
+  avif: { label: 'AVIF', mimeType: 'image/avif', extension: 'avif', lossy: true, alpha: true, metadata: false, threads: true },
+  webp: { label: 'WebP', mimeType: 'image/webp', extension: 'webp', lossy: true, alpha: true, metadata: true, threads: false },
+  jpeg: { label: 'JPEG', mimeType: 'image/jpeg', extension: 'jpg', lossy: true, alpha: false, metadata: true, threads: false },
+  png: { label: 'PNG', mimeType: 'image/png', extension: 'png', lossy: false, alpha: true, metadata: true, threads: true },
 } as const;
 
 export type OutputFormat = keyof typeof outputFormats;

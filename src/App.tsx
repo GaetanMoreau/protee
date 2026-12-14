@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Commitments } from './components/Commitments.tsx';
 import { Comparison } from './components/Comparison.tsx';
 import { ComparisonPanel } from './components/ComparisonPanel.tsx';
+import { DropOverlay } from './components/DropOverlay.tsx';
 import { Dropzone } from './components/Dropzone.tsx';
 import { ImageList } from './components/ImageList.tsx';
 import { OfflineNotice } from './components/OfflineNotice.tsx';
@@ -11,6 +13,7 @@ import { isDone, type Settings } from './queue/queue.ts';
 import { useQueue } from './queue/useQueue.ts';
 import { useCachedFormats, useOnline } from './offline.ts';
 import { comparedId, useHash } from './route.ts';
+import { useFileDrop } from './useFileDrop.ts';
 import './styles/layout.css';
 
 const defaultSettings: Settings = {
@@ -37,21 +40,7 @@ export function App() {
   }, [items]);
 
   // Dépôt n'importe où sur la page ; au clavier, la zone de dépôt reste le chemin principal.
-  useEffect(() => {
-    function allowDrop(event: DragEvent) {
-      event.preventDefault();
-    }
-    function handleDrop(event: DragEvent) {
-      event.preventDefault();
-      if (event.dataTransfer?.files.length) queue.add(event.dataTransfer.files, settings);
-    }
-    document.addEventListener('dragover', allowDrop);
-    document.addEventListener('drop', handleDrop);
-    return () => {
-      document.removeEventListener('dragover', allowDrop);
-      document.removeEventListener('drop', handleDrop);
-    };
-  }, [queue, settings]);
+  const dragging = useFileDrop((files) => { queue.add(files, settings); });
 
   // De retour sur la liste, le focus revient au lien « Comparer » de l'image quittée, ou à son nom
   // si elle est en cours de relance.
@@ -86,7 +75,7 @@ export function App() {
           <>
             <section className="images" aria-label="Images">
               <Dropzone onFiles={(files) => { queue.add(files, settings); }} />
-              {!online && items.length === 0 && <OfflineNotice cached={cachedFormats} />}
+              {items.length === 0 && (online ? <Commitments /> : <OfflineNotice cached={cachedFormats} />)}
               {items.length > 0 && (
                 <ImageList
                   items={items}
@@ -110,6 +99,7 @@ export function App() {
           </>
         )}
       </main>
+      {dragging !== undefined && <DropOverlay count={dragging} />}
     </>
   );
 }

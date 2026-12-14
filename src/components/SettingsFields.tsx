@@ -14,7 +14,7 @@ interface Props {
 export function SettingsFields({ settings, onChange, disabled = false, legend }: Props) {
   const id = useId();
   const change = (patch: Partial<Settings>) => { onChange({ ...settings, ...patch }); };
-  const { lossy, metadata } = outputFormats[settings.format];
+  const { label, lossy, metadata, threads } = outputFormats[settings.format];
 
   return (
     <fieldset className="settings-fields" disabled={disabled}>
@@ -36,6 +36,9 @@ export function SettingsFields({ settings, onChange, disabled = false, legend }:
           ))}
         </div>
       </fieldset>
+      {threads && !crossOriginIsolated && (
+        <p className="notice notice--soft">Encodage {label} plus lent : la page n’a pas pu activer le multicœur.</p>
+      )}
 
       <div className="field">
         <label className="field-label field-label--split" htmlFor={`${id}-quality`}>

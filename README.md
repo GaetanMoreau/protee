@@ -58,7 +58,8 @@ Avant le traitement, Proteus lit l'EXIF des JPEG, PNG et WebP reçus pour signal
 - Décodage par le navigateur, puis redimensionnement et encodage avec [jSquash](https://github.com/jamsinclair/jSquash), des encodeurs compilés en WebAssembly.
 - Tout le traitement se fait dans des Web Workers, jusqu'à quatre images à la fois : l'interface ne gèle pas pendant l'encodage.
 - Chaque encodeur n'est téléchargé que la première fois que son format est choisi, puis gardé pour le hors ligne ([vite-plugin-pwa](https://vite-pwa-org.netlify.app/) et Workbox).
-- Les en-têtes COOP et COEP isolent la page, ce qui permet à AVIF et Oxipng d'utiliser plusieurs cœurs. Sans eux, ils fonctionnent sur un seul.
+- Les en-têtes COOP et COEP isolent la page, ce qui permet à AVIF et Oxipng d'utiliser plusieurs cœurs. Sans eux, ils fonctionnent sur un seul, et la page prévient que l'encodage sera plus lent.
+- Un navigateur sans WebAssembly, Web Workers ou OffscreenCanvas affiche une explication, sans proposer d'envoyer les images à un serveur à la place.
 
 ## Développement local
 

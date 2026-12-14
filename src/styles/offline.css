@@ -8,11 +8,10 @@
 
 .offline-title {
   margin: 0;
-  font-size: var(--text-display);
-  font-weight: 800;
+  font-size: var(--text-title);
+  font-weight: 700;
   font-stretch: var(--stretch-display);
-  letter-spacing: -0.01em;
-  line-height: 1.05;
+  line-height: 1.2;
 }
 
 .offline-text {

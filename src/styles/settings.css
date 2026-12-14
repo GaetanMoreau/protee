@@ -259,6 +259,11 @@ legend.field-label {
   }
 }
 
+.notice--soft {
+  padding: 10px var(--space-3);
+  border: 1px dashed var(--color-text);
+}
+
 .panel-gain {
   display: flex;
   flex-direction: column;
