@@ -1,8 +1,54 @@
 # Protée
 
-Conversion et compression d'images (JPEG, WebP, AVIF, PNG) entièrement dans le navigateur : aucune image n'est envoyée nulle part.
+Protée convertit et compresse des images directement dans le navigateur, sans les envoyer nulle part.
+
+Démo : https://protee.gaetan-moreau.fr (bientôt en ligne)
+
+## État
+
+En développement.
+
+Ce qui marche aujourd'hui :
+
+- une image à la fois, en JPEG, PNG, WebP, AVIF ou GIF (première image seulement) ;
+- quatre formats de sortie : JPEG (MozJPEG), WebP, AVIF et PNG optimisé (Oxipng), avec qualité réglable pour les trois premiers ;
+- redimensionnement par largeur ou hauteur maximale, proportions gardées ;
+- orientation des photos de téléphone respectée.
+
+L'interface est provisoire, sans mise en forme.
+
+Ce qui arrive :
+
+- plusieurs fichiers à la fois, avec file d'attente et progression ;
+- téléchargement de tout en zip ;
+- comparaison avant/après ;
+- fonctionnement hors ligne.
+
+## Vie privée vérifiable
+
+Les images sont décodées, redimensionnées et encodées sur votre ordinateur, dans le navigateur. Le site est statique : aucun serveur ne reçoit de fichier.
+
+La politique de sécurité du contenu (CSP) le garantit aussi côté navigateur : avec `connect-src 'self'`, la page ne peut envoyer de requête qu'à son propre domaine, et `form-action 'none'` interdit tout envoi de formulaire. Une erreur dans le code ne pourrait pas expédier une image vers un autre site.
+
+Pour le vérifier :
+
+1. Ouvrez les outils de développement du navigateur (F12), onglet Réseau.
+2. Convertissez une image.
+3. Seules apparaissent des requêtes vers le domaine du site, pour ses propres fichiers : le module de traitement et l'encodeur du format choisi, téléchargés à leur première utilisation. Aucune ne contient l'image.
+
+Les en-têtes de la page, CSP comprise, sont visibles dans le même onglet, sur la première requête.
+
+## Comment ça marche
+
+- Interface en React et TypeScript, construite avec Vite.
+- Décodage par le navigateur, puis redimensionnement et encodage avec [jSquash](https://github.com/jamsinclair/jSquash), des encodeurs compilés en WebAssembly.
+- Tout le traitement se fait dans un Web Worker : l'interface ne gèle pas pendant l'encodage.
+- Chaque encodeur n'est téléchargé que la première fois que son format est choisi.
+- Les en-têtes COOP et COEP isolent la page, ce qui permet à AVIF et Oxipng d'utiliser plusieurs cœurs. Sans eux, ils fonctionnent sur un seul.
 
 ## Développement local
+
+Node.js 24 ou plus récent.
 
 ```sh
 npm ci
@@ -11,39 +57,12 @@ npm run dev        # serveur de développement
 npm run typecheck
 npm run lint
 npm test           # tests unitaires et tests du traitement dans Chromium
-npm run e2e        # build servi par wrangler pages dev, en-têtes de production compris
-npm run preview    # même chose, pour essayer à la main
+npm run e2e        # tests de bout en bout sur le build, avec les en-têtes de production
+npm run preview    # le build avec les en-têtes de production, pour essayer à la main
 ```
 
-## Déploiement sur Cloudflare Pages
+Hébergement et déploiement : [docs/deploiement.md](docs/deploiement.md).
 
-Le site est un projet Cloudflare Pages nommé `protee`, configuré dans `wrangler.jsonc` (`pages_build_output_dir: "./dist"`). Les en-têtes de sécurité viennent de `public/_headers`, copié dans `dist` au build. Il n'y a pas de `404.html` : Pages traite donc le site comme une application d'une seule page et renvoie `index.html` pour toute adresse inconnue.
+## Licence
 
-Création du projet, une seule fois :
-
-```sh
-npx wrangler login
-npx wrangler pages project create protee --production-branch main
-```
-
-Déploiement manuel :
-
-```sh
-npm run deploy     # build, puis wrangler pages deploy dist
-```
-
-Pour un déploiement à chaque push sur `main` et une URL de prévisualisation par pull request, relier le dépôt GitHub au projet dans le tableau de bord Cloudflare (Workers et Pages, projet `protee`, Paramètres, Builds) : commande de build `npm run build`, dossier de sortie `dist`, variable d'environnement `NODE_VERSION=24`.
-
-### Domaine protee.gaetan-moreau.fr
-
-Le DNS de `gaetan-moreau.fr` est chez Vercel. Pages accepte un sous-domaine externe par simple CNAME, sans zone Cloudflare :
-
-1. Dans le projet Pages `protee`, Domaines personnalisés : ajouter `protee.gaetan-moreau.fr`. À faire avant l'étape suivante, sinon Cloudflare ne reconnaît pas le domaine et répond en erreur.
-2. Chez Vercel, dans le DNS de `gaetan-moreau.fr` : enregistrement `CNAME`, nom `protee`, valeur `protee.pages.dev`.
-3. Attendre que Cloudflare valide le domaine et émette le certificat, puis vérifier :
-
-```sh
-curl -I https://protee.gaetan-moreau.fr
-```
-
-La réponse doit contenir `content-security-policy`, `cross-origin-opener-policy: same-origin` et `cross-origin-embedder-policy: require-corp`. Dans la console du navigateur, `crossOriginIsolated` doit valoir `true`.
+[MIT](LICENSE)
