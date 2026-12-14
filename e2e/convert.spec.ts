@@ -105,23 +105,29 @@ test('retire la position GPS par défaut et la garde sur demande', async ({ page
 test('annule le reste du lot : les images restent, marquées annulées, et se relancent', async ({ page }) => {
   await page.goto('/');
   // Des images assez grandes pour que l'AVIF prenne du temps : l'annulation a de quoi interrompre.
+  // Renvoyée en base64 : un tableau de nombres mettrait plusieurs secondes à passer de la page au test.
   const large = await page.evaluate(async () => {
-    const canvas = new OffscreenCanvas(3000, 3000);
+    const canvas = new OffscreenCanvas(2000, 2000);
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Contexte 2D indisponible');
-    const gradient = context.createLinearGradient(0, 0, 3000, 3000);
+    const gradient = context.createLinearGradient(0, 0, 2000, 2000);
     gradient.addColorStop(0, 'red');
     gradient.addColorStop(1, 'blue');
     context.fillStyle = gradient;
-    context.fillRect(0, 0, 3000, 3000);
-    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
-    return Array.from(bytes);
+    context.fillRect(0, 0, 2000, 2000);
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.addEventListener('load', () => { resolve(reader.result as string); });
+      reader.readAsDataURL(blob);
+    });
+    return dataUrl.slice(dataUrl.indexOf(',') + 1);
   });
   await page.getByRole('radio', { name: 'AVIF' }).check();
   const files = Array.from({ length: 6 }, (_, i) => ({
     name: `grande-${String(i + 1)}.png`,
     mimeType: 'image/png',
-    buffer: Buffer.from(large),
+    buffer: Buffer.from(large, 'base64'),
   }));
   await fileInput(page).setInputFiles(files);
   await expect(page.getByText('En attente').first()).toBeVisible();
@@ -130,8 +136,10 @@ test('annule le reste du lot : les images restent, marquées annulées, et se re
   await expect(page.getByRole('heading', { name: /^6 images · .*6 annulées$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Relancer', exact: true })).toHaveCount(6);
 
+  // Relancée en WebP, bien plus rapide que l'AVIF sur un serveur d'intégration continue.
+  await page.getByRole('radio', { name: 'WebP' }).check();
   await page.getByRole('button', { name: 'Relancer', exact: true }).first().click();
-  await expect(page.getByRole('link', { name: 'Télécharger grande-1.avif' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('link', { name: 'Télécharger grande-1.webp' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Relancer', exact: true })).toHaveCount(5);
 
   await page.getByRole('button', { name: 'Retirer les images en erreur' }).click();
