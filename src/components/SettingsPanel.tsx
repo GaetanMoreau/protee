@@ -41,9 +41,7 @@ export function SettingsPanel({ settings, onChange, items, queue, downloadNames 
 
       {outdated > 0 && (
         <button type="button" className="button" onClick={() => { queue.relaunchOutdated(settings); }}>
-          {outdated === 1
-            ? 'Relancer l’image terminée avec les nouveaux réglages'
-            : `Relancer les ${String(outdated)} terminées avec les nouveaux réglages`}
+          {outdated === 1 ? 'Relancer l’image terminée' : `Relancer les ${String(outdated)} terminées`}
         </button>
       )}
 

@@ -8,7 +8,7 @@
   border-left: var(--border);
 }
 
-/* Champs de réglage ; désactivés, ils passent en gris sans transparence. */
+/* Champs de réglage ; désactivés, comme un bouton désactivé : texte gris, traits en pointillé, sans transparence. */
 .settings-fields {
   display: flex;
   flex-direction: column;
@@ -26,10 +26,12 @@
     color: var(--color-text-subtle);
 
     & .segmented,
-    & .segmented-option + .segmented-option,
-    & .input-unit,
-    & .option-box {
-      border-color: var(--color-text-subtle);
+    & .input-unit {
+      border-style: dashed;
+    }
+
+    & .segmented-option + .segmented-option {
+      border-left-style: dashed;
     }
 
     & .segmented-option:has(:checked) {
@@ -38,12 +40,14 @@
 
     & .field-label,
     & .field-value,
-    & .field-hint {
+    & .field-hint,
+    & .input-unit input {
       color: var(--color-text-subtle);
     }
 
+    & .segmented-option,
+    & .checkbox,
     & input {
-      accent-color: var(--color-text-subtle);
       cursor: not-allowed;
     }
   }

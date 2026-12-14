@@ -38,6 +38,57 @@ input[type='checkbox'] {
   accent-color: var(--color-text);
 }
 
+/* Désactivés, le navigateur les pâlit par transparence : on les redessine en pointillé, comme un bouton désactivé. */
+input[type='checkbox']:disabled {
+  display: inline-grid;
+  place-content: center;
+  border: var(--border-width) dashed var(--color-text);
+  background: var(--color-background);
+  appearance: none;
+
+  &:checked::before {
+    width: 10px;
+    height: 5px;
+    border-bottom: 2px solid var(--color-text-subtle);
+    border-left: 2px solid var(--color-text-subtle);
+    translate: 0 -1px;
+    rotate: -45deg;
+    content: '';
+  }
+}
+
+input[type='range']:disabled {
+  height: 16px;
+  background: transparent;
+  appearance: none;
+
+  &::-webkit-slider-runnable-track {
+    border-top: var(--border-width) dashed var(--color-text);
+  }
+
+  &::-moz-range-track {
+    border-top: var(--border-width) dashed var(--color-text);
+  }
+
+  &::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -6px;
+    border: var(--border-width) dashed var(--color-text);
+    border-radius: 50%;
+    background: var(--color-background);
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: var(--border-width) dashed var(--color-text);
+    border-radius: 50%;
+    background: var(--color-background);
+  }
+}
+
 /* Visible sur blanc comme sur le vert acide. */
 :focus-visible {
   outline: 2px solid var(--color-text);

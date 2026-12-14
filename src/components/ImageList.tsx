@@ -29,9 +29,9 @@ export function ImageList({ items, queue, settings, downloadNames, onKeepGps }: 
 
   const title = [
     plural(items.length, 'image', 'images'),
-    ...(active
-      ? [done && plural(done, 'terminée', 'terminées'), working && `${String(working)} en cours`, waiting && `${String(waiting)} en attente`]
-      : []),
+    done && plural(done, 'terminée', 'terminées'),
+    working && `${String(working)} en cours`,
+    waiting && `${String(waiting)} en attente`,
     failed && `${String(failed)} en erreur`,
     cancelled && plural(cancelled, 'annulée', 'annulées'),
   ].filter(Boolean);
