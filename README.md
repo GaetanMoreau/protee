@@ -4,6 +4,12 @@ Proteus convertit et compresse des images directement dans le navigateur, sans l
 
 Démo : https://proteus.gaetan-moreau.fr (bientôt en ligne)
 
+![Six photos converties en WebP, réduites à 1920 px de large : de 72,2 Mo à 2,3 Mo. Un bandeau signale qu'une photo contient une position GPS, retirée par les réglages.](docs/captures/lot.jpg)
+
+![Comparaison avant/après d'une photo au curseur : à gauche le JPEG d'origine de 3,5 Mo, à droite le WebP de 953 ko.](docs/captures/comparaison.jpg)
+
+<img src="docs/captures/telephone.jpg" width="390" alt="Le même lot sur téléphone : réglages repliés en une ligne, liste des images, bouton de téléchargement du zip en bas de l'écran.">
+
 ## État
 
 En développement.
@@ -49,6 +55,27 @@ Par défaut, le fichier produit ne contient aucune métadonnée : le réencodage
 
 Avant le traitement, Proteus lit l'EXIF des JPEG, PNG et WebP reçus pour signaler les photos qui contiennent une position GPS. Celui des AVIF reçus n'est pas lu : leur position n'est pas signalée, mais elle est toujours retirée, puisque le réencodage repart des pixels et que leur EXIF n'est jamais recopié.
 
+## Modèle de menace
+
+Ce qui est protégé : les images traitées et ce qu'elles révèlent par leurs métadonnées, à commencer par le lieu de prise de vue.
+
+Contre quoi :
+
+- **Envoi des images.** Aucun serveur ne reçoit de fichier, et la CSP (`connect-src 'self'`, `form-action 'none'`) empêche la page de joindre un autre domaine. Le test de bout en bout le vérifie à chaque modification.
+- **Code injecté.** La CSP n'autorise que les scripts, styles et polices du site : ni script en ligne, ni domaine extérieur, ni affichage dans le cadre d'un autre site (`frame-ancestors 'none'`). Les noms de fichiers et les métadonnées sont affichés comme du texte, jamais interprétés comme du HTML.
+- **Dépendances piégées.** Peu de dépendances à l'exécution (React, jSquash, fflate, les polices), versions figées par `package-lock.json`. npm refuse toute version publiée depuis moins de 7 jours (`min-release-age` dans `.npmrc`), et Dependabot attend le même délai avant de proposer une mise à jour. Les actions GitHub sont épinglées par empreinte, et chaque modification passe par Semgrep et Gitleaks.
+- **Scripts d'installation.** `ignore-scripts=true` dans `.npmrc` : un paquet ne peut rien exécuter pendant `npm ci`.
+- **Métadonnées.** Retirées par défaut du fichier produit, avec un signalement des photos qui contiennent une position GPS.
+
+Limites :
+
+- Il faut faire confiance au code servi. Si le domaine, l'hébergeur ou une dépendance étaient compromis, la page pourrait changer, CSP comprise, puisqu'elle vient du même serveur. Le service worker garde une version, mais la remplace à la mise à jour suivante. Aucune signature ne permet de vérifier soi-même que la page servie correspond au dépôt.
+- La CSP ne bloque pas une navigation vers un autre site : un code piégé pourrait glisser des données dans l'adresse d'une page qu'il ouvre.
+- L'appareil lui-même n'est pas couvert : une extension du navigateur ayant accès aux pages, ou un logiciel malveillant, voit les images.
+- Seules les métadonnées sont retirées : le nom du fichier est gardé, et ce que montre l'image (visage, plaque, adresse) reste visible. Le fichier d'origine n'est pas modifié.
+
+Pour signaler une faille : [SECURITY.md](SECURITY.md).
+
 ## Comment ça marche
 
 - Interface en React et TypeScript, construite avec Vite.
@@ -76,3 +103,12 @@ npm run preview    # le build avec les en-têtes de production, pour essayer à 
 ## Licence
 
 [MIT](LICENSE)
+
+Photos des captures, toutes dans le domaine public ([CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr)), sur Wikimedia Commons :
+
+- [Street and cafe in Trogir](https://commons.wikimedia.org/wiki/File:Street_and_cafe_in_Trogir.jpg), Dudva ;
+- [Sunset, Lone Ranch Beach, Oregon](https://commons.wikimedia.org/wiki/File:Sunset,_Lone_Ranch_Beach,_Oregon.jpg), Bonnie Moreland ;
+- [Breakfast table with pancakes](https://commons.wikimedia.org/wiki/File:Breakfast_table_with_pancakes_%28Unsplash%29.jpg), Anthony Delanoix ;
+- [Herzog-Friedrich-Straße in Innsbruck's Historic Old Town](https://commons.wikimedia.org/wiki/File:Herzog-Friedrich-Stra%C3%9Fe_in_Innsbruck%27s_Historic_Old_Town,_Austria.jpg), Wilfredo Rodríguez ;
+- [Old Town Hall, Chertsey](https://commons.wikimedia.org/wiki/File:Old_Town_Hall,_Chertsey.jpg), Mertbiol ;
+- [Juan Griego Sunset](https://commons.wikimedia.org/wiki/File:Juan_Griego_Sunset.jpg), Wilfredo Rodríguez.
