@@ -55,4 +55,12 @@ describe('describeSettings', () => {
       'WebP, qualité 62, 1920 × 1080 px max, métadonnées retirées',
     );
   });
+
+  it('tient en une courte ligne sur téléphone', () => {
+    expect(describeSettings(avif, 'short')).toBe('AVIF · 62 · 1920 px · sans GPS');
+    expect(describeSettings({ ...avif, format: 'jpeg', maxWidth: undefined, maxHeight: 1080 }, 'short')).toBe(
+      'JPEG · 62 · 1080 px de haut · avec GPS',
+    );
+    expect(describeSettings({ ...avif, format: 'png', maxWidth: undefined }, 'short')).toBe('PNG · avec GPS');
+  });
 });

@@ -2,7 +2,7 @@ import { outputFormats, type OutputFormat } from '../processing/formats.ts';
 import '../styles/offline.css';
 
 interface Props {
-  /** Formats dont l'encodeur est sur cet ordinateur ; undefined tant que le cache n'est pas lu. */
+  /** Formats dont l'encodeur est sur cet appareil ; undefined tant que le cache n'est pas lu. */
   cached: ReadonlySet<OutputFormat> | undefined;
 }
 
@@ -14,7 +14,7 @@ export function OfflineNotice({ cached }: Props) {
         Pas de connexion, pas de problème.
       </h2>
       <p className="offline-text">
-        Les encodeurs déjà utilisés sont gardés sur cet ordinateur. Un format jamais choisi doit être téléchargé une
+        Les encodeurs déjà utilisés sont gardés sur cet appareil. Un format jamais choisi doit être téléchargé une
         fois, en ligne, avant de servir hors ligne.
       </p>
       {cached && (

@@ -13,6 +13,8 @@ export function Dropzone({ onFiles }: Props) {
       <span className="dropzone-hint">
         ou <span className="dropzone-link">choisissez des fichiers</span> · JPEG, PNG, WebP, AVIF, GIF
       </span>
+      {/* Sur téléphone, pas de glisser-déposer : un bouton, à la place des deux lignes précédentes. */}
+      <span className="dropzone-button">+ Ajouter des images</span>
       <input
         className="visually-hidden"
         type="file"

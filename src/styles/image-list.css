@@ -153,3 +153,93 @@
     flex: none;
   }
 }
+
+/* Sur téléphone, une ligne par image : vignette, nom, poids, et le gain à droite. Toute la ligne
+   ouvre la comparaison, d'où l'image se télécharge aussi. */
+@media (width < 45rem) {
+  .list-header {
+    padding: var(--space-4) var(--space-4) 10px;
+  }
+
+  .banner {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .image-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 3px var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .thumbnail {
+    grid-row: 1 / span 2;
+    width: 48px;
+    height: 36px;
+    align-self: center;
+  }
+
+  .image-row-name,
+  .image-row-progress,
+  .image-row-result {
+    display: contents;
+  }
+
+  .image-row-title {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .image-row-meta,
+  .image-row-progress > .image-row-status,
+  .image-row .sizes {
+    grid-row: 2;
+    grid-column: 2;
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+  }
+
+  /* Une image en cours ou terminée se décrit par son étape ou ses poids, plus par ses dimensions. */
+  .image-row:has(.image-row-progress, .image-row-result) .image-row-meta {
+    display: none;
+  }
+
+  .image-row :is(.change, .meter),
+  .image-row > .image-row-status,
+  .image-row-cancelled {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    align-self: center;
+  }
+
+  .image-row .meter {
+    width: 64px;
+  }
+
+  .image-row > .tag {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  .image-row-error {
+    grid-column: 1 / -1;
+  }
+
+  .image-row-result .link {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    color: transparent;
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  .image-row-result .icon-button {
+    display: none;
+  }
+}

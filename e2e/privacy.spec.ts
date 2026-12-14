@@ -67,7 +67,7 @@ test('aucune requête ne quitte le site pendant un traitement complet', async ({
 test('fonctionne hors ligne une fois chargée, avec les encodeurs déjà utilisés', async ({ page, context }) => {
   await page.goto('/');
   await waitForServiceWorker(page);
-  // En ligne, WebP sert une fois : son encodeur reste sur l'ordinateur.
+  // En ligne, WebP sert une fois : son encodeur reste sur l'appareil.
   await fileInput(page).setInputFiles(source);
   await expect(page.getByRole('link', { name: 'Télécharger source.webp' })).toBeVisible();
 
@@ -88,7 +88,7 @@ test('fonctionne hors ligne une fois chargée, avec les encodeurs déjà utilis�
   // Un format jamais utilisé le dit, et se rattrape une fois la connexion revenue.
   await page.getByRole('radio', { name: 'JPEG' }).check();
   await fileInput(page).setInputFiles(gpsPhoto);
-  await expect(page.getByText('Hors ligne : l’encodeur JPEG n’est pas encore sur cet ordinateur.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Hors ligne : l’encodeur JPEG n’est pas encore sur cet appareil.', { exact: false })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByRole('status').filter({ hasText: 'Aucune image envoyée' })).toBeVisible();
   await page.getByRole('button', { name: 'Réessayer', exact: true }).click();

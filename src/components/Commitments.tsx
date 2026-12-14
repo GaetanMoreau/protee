@@ -3,7 +3,7 @@ export function Commitments() {
   return (
     <ul className="commitments" aria-label="Engagements">
       <li>
-        <strong>Rien n’est envoyé.</strong> Le traitement se fait sur cet ordinateur.
+        <strong>Rien n’est envoyé.</strong> Le traitement se fait sur cet appareil.
       </li>
       <li>
         <strong>Hors ligne</strong> une fois la page chargée.

@@ -18,15 +18,12 @@ Ce qui marche aujourd'hui :
 - téléchargement image par image ou de tout en zip ;
 - une erreur sur une image n'arrête pas les autres ;
 - comparaison avant/après, au curseur ou côte à côte, avec zoom, et réglages propres à une image ;
-- application installable, qui fonctionne hors ligne une fois chargée.
-
-Ce qui arrive :
-
-- affichage adapté au téléphone.
+- application installable, qui fonctionne hors ligne une fois chargée ;
+- affichage adapté au téléphone : ajout par bouton, réglages repliés en une ligne, zip à portée du pouce.
 
 ## Vie privée vérifiable
 
-Les images sont décodées, redimensionnées et encodées sur votre ordinateur, dans le navigateur. Le site est statique : aucun serveur ne reçoit de fichier.
+Les images sont décodées, redimensionnées et encodées sur votre appareil, dans le navigateur. Le site est statique : aucun serveur ne reçoit de fichier.
 
 La politique de sécurité du contenu (CSP) le garantit aussi côté navigateur : avec `connect-src 'self'`, la page ne peut envoyer de requête qu'à son propre domaine, et `form-action 'none'` interdit tout envoi de formulaire. Une erreur dans le code ne pourrait pas expédier une image vers un autre site.
 
@@ -42,7 +39,7 @@ Un test de bout en bout fait le même contrôle à chaque modification : il trai
 
 ### Hors ligne
 
-Une fois la page chargée, un service worker garde l'application sur l'ordinateur : elle s'ouvre et fonctionne sans connexion, et peut s'installer comme une application. Chaque encodeur est gardé la première fois que son format sert ; un format jamais choisi doit être téléchargé une fois, en ligne. Hors ligne, la page indique les formats disponibles.
+Une fois la page chargée, un service worker garde l'application sur l'appareil : elle s'ouvre et fonctionne sans connexion, et peut s'installer comme une application. Chaque encodeur est gardé la première fois que son format sert ; un format jamais choisi doit être téléchargé une fois, en ligne. Hors ligne, la page indique les formats disponibles.
 
 Une nouvelle version prend la main quand tous les onglets de Proteus ont été fermés, jamais au milieu d'un traitement.
 

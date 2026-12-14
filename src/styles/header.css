@@ -82,3 +82,38 @@
     content: none;
   }
 }
+
+/* Sur téléphone : le symbole et le badge sur une ligne, l'accroche en moins ; le fil d'Ariane passe dessous. */
+@media (width < 45rem) {
+  .header {
+    justify-content: space-between;
+
+    & > * {
+      padding: var(--space-3) var(--space-4);
+    }
+  }
+
+  .brand {
+    border-right: 0;
+    font-size: var(--text-large);
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .badge {
+    border-left: 0;
+  }
+
+  .breadcrumb {
+    flex-basis: 100%;
+    order: 1;
+    border-top: var(--border);
+  }
+}

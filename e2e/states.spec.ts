@@ -19,7 +19,7 @@ test('au premier lancement, les trois engagements accompagnent la zone de dépô
   await page.goto('/');
   const commitments = page.getByRole('list', { name: 'Engagements' });
   await expect(commitments.getByRole('listitem')).toHaveText([
-    'Rien n’est envoyé. Le traitement se fait sur cet ordinateur.',
+    'Rien n’est envoyé. Le traitement se fait sur cet appareil.',
     'Hors ligne une fois la page chargée.',
     'Position GPS retirée par défaut, au choix.',
   ]);

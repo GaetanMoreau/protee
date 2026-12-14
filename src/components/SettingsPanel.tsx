@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { describeSettings } from '../format.ts';
 import { isActive, isDone, isOutdated, type Item, type Queue, type Settings } from '../queue/queue.ts';
 import { saveFile, zipFiles } from '../queue/zip.ts';
 import { Total } from './ImageList.tsx';
@@ -16,6 +17,8 @@ interface Props {
 export function SettingsPanel({ settings, onChange, items, queue, downloadNames }: Props) {
   const id = useId();
   const [zipping, setZipping] = useState(false);
+  // Sur téléphone seulement, les réglages se replient en une ligne.
+  const [open, setOpen] = useState(false);
   const ready = items.filter(isDone);
   const active = items.some(isActive);
   const failed = items.some((item) => item.state.kind === 'error' || item.state.kind === 'cancelled');
@@ -32,44 +35,64 @@ export function SettingsPanel({ settings, onChange, items, queue, downloadNames 
   }
 
   return (
-    <aside className="panel" aria-labelledby={`${id}-title`}>
-      <h2 className="section-title" id={`${id}-title`}>
+    <aside className={open ? 'panel panel--open' : 'panel'} aria-labelledby={`${id}-title`}>
+      <h2 className="section-title panel-title" id={`${id}-title`}>
         Réglages
       </h2>
-
-      <SettingsFields settings={settings} onChange={onChange} />
-
-      {outdated > 0 && (
-        <button type="button" className="button" onClick={() => { queue.relaunchOutdated(settings); }}>
-          {outdated === 1 ? 'Relancer l’image terminée' : `Relancer les ${String(outdated)} terminées`}
+      <div className="settings-summary">
+        <p>{describeSettings(settings, 'short')}</p>
+        <button
+          type="button"
+          className="button button--small"
+          aria-expanded={open}
+          aria-controls={items.length > 0 ? `${id}-body ${id}-secondary` : `${id}-body`}
+          onClick={() => { setOpen(!open); }}
+        >
+          {open ? 'Fermer' : 'Modifier'}
+          <span className="visually-hidden"> les réglages</span>
         </button>
-      )}
+      </div>
 
-      {active && ready.length > 0 && (
-        <div className="panel-gain">
-          <h2 className="section-title">Gain jusqu’ici</h2>
-          <Total items={items} large />
-        </div>
-      )}
+      <div className="panel-body" id={`${id}-body`}>
+        <SettingsFields settings={settings} onChange={onChange} />
+
+        {outdated > 0 && (
+          <button type="button" className="button" onClick={() => { queue.relaunchOutdated(settings); }}>
+            {outdated === 1 ? 'Relancer l’image terminée' : `Relancer les ${String(outdated)} terminées`}
+          </button>
+        )}
+
+        {active && ready.length > 0 && (
+          <div className="panel-gain">
+            <h2 className="section-title">Gain jusqu’ici</h2>
+            <Total items={items} large />
+          </div>
+        )}
+      </div>
 
       {items.length > 0 && (
         <div className="panel-actions">
-          <button
-            type="button"
-            className="button button--primary"
-            disabled={ready.length === 0 || zipping}
-            onClick={() => void downloadAll()}
-          >
-            {zipLabel(active, ready.length)}
-          </button>
-          {failed && (
-            <button type="button" className="button" onClick={() => { queue.removeFailed(); }}>
-              Retirer les images en erreur
+          {/* Sur téléphone, fixé en bas de l'écran. */}
+          <div className="panel-download">
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={ready.length === 0 || zipping}
+              onClick={() => void downloadAll()}
+            >
+              {zipLabel(active, ready.length)}
             </button>
-          )}
-          <button type="button" className="button" onClick={() => { queue.clear(); }}>
-            Vider la liste
-          </button>
+          </div>
+          <div className="panel-secondary" id={`${id}-secondary`}>
+            {failed && (
+              <button type="button" className="button" onClick={() => { queue.removeFailed(); }}>
+                Retirer les images en erreur
+              </button>
+            )}
+            <button type="button" className="button" onClick={() => { queue.clear(); }}>
+              Vider la liste
+            </button>
+          </div>
         </div>
       )}
     </aside>

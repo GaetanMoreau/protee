@@ -31,7 +31,7 @@ export function useOnline(): boolean {
   return useSyncExternalStore(subscribe, () => navigator.onLine);
 }
 
-/** Formats dont l'encodeur est gardé sur cet ordinateur ; relu à chaque passage hors ligne. */
+/** Formats dont l'encodeur est gardé sur cet appareil ; relu à chaque passage hors ligne. */
 export function useCachedFormats(online: boolean): ReadonlySet<OutputFormat> | undefined {
   const [cached, setCached] = useState<ReadonlySet<OutputFormat>>();
   useEffect(() => {

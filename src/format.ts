@@ -31,14 +31,43 @@ export function plural(count: number, singular: string, pluralForm: string): str
   return `${String(count)} ${count === 1 ? singular : pluralForm}`;
 }
 
-/** Résumé d'une ligne : « AVIF, qualité 62, 1920 px de large max, métadonnées retirées ». */
-export function describeSettings({ format, quality, maxWidth, maxHeight, stripMetadata }: Settings): string {
+const wordings = {
+  long: {
+    separator: ', ',
+    quality: (quality: string) => `qualité ${quality}`,
+    box: (width: string, height: string) => `${width} × ${height} px max`,
+    width: (width: string) => `${width} px de large max`,
+    height: (height: string) => `${height} px de haut max`,
+    stripped: 'métadonnées retirées',
+    kept: 'métadonnées gardées',
+  },
+  // Repliée sur téléphone : la largeur maximale, de loin la plus courante, se passe de précision.
+  short: {
+    separator: ' · ',
+    quality: (quality: string) => quality,
+    box: (width: string, height: string) => `${width} × ${height} px`,
+    width: (width: string) => `${width} px`,
+    height: (height: string) => `${height} px de haut`,
+    stripped: 'sans GPS',
+    kept: 'avec GPS',
+  },
+};
+
+/**
+ * Réglages en une ligne : « AVIF, qualité 62, 1920 px de large max, métadonnées retirées », ou en
+ * bref « AVIF · 62 · 1920 px · sans GPS ».
+ */
+export function describeSettings(
+  { format, quality, maxWidth, maxHeight, stripMetadata }: Settings,
+  length: keyof typeof wordings = 'long',
+): string {
   const { label, lossy, metadata } = outputFormats[format];
+  const words = wordings[length];
   const parts: string[] = [label];
-  if (lossy) parts.push(`qualité ${String(quality)}`);
-  if (maxWidth && maxHeight) parts.push(`${String(maxWidth)} × ${String(maxHeight)} px max`);
-  else if (maxWidth) parts.push(`${String(maxWidth)} px de large max`);
-  else if (maxHeight) parts.push(`${String(maxHeight)} px de haut max`);
-  parts.push(stripMetadata || !metadata ? 'métadonnées retirées' : 'métadonnées gardées');
-  return parts.join(', ');
+  if (lossy) parts.push(words.quality(String(quality)));
+  if (maxWidth && maxHeight) parts.push(words.box(String(maxWidth), String(maxHeight)));
+  else if (maxWidth) parts.push(words.width(String(maxWidth)));
+  else if (maxHeight) parts.push(words.height(String(maxHeight)));
+  parts.push(stripMetadata || !metadata ? words.stripped : words.kept);
+  return parts.join(words.separator);
 }

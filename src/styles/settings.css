@@ -106,7 +106,7 @@ legend.field-label {
   position: relative;
   display: grid;
   place-items: center;
-  height: 42px;
+  height: 44px;
   font-size: var(--text-label);
   font-weight: 500;
   cursor: pointer;
@@ -147,6 +147,10 @@ legend.field-label {
   & .segmented-option {
     height: 36px;
     padding: 0 14px;
+
+    @media (width < 45rem) {
+      height: 44px;
+    }
   }
 }
 
@@ -160,7 +164,7 @@ legend.field-label {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  height: 42px;
+  height: 44px;
   padding: 0 var(--space-3);
   border: var(--border);
 
@@ -276,4 +280,78 @@ legend.field-label {
   flex-direction: column;
   gap: 10px;
   margin-top: auto;
+}
+
+/* Regroupements utiles sur téléphone seulement ; sur ordinateur, leurs boutons s'enchaînent. */
+.panel-body,
+.panel-download,
+.panel-secondary {
+  display: contents;
+}
+
+.settings-summary {
+  display: none;
+}
+
+/* Sur téléphone : les réglages repliés en une ligne au-dessus de la liste, « Modifier » les déplie ;
+   le zip reste à portée du pouce, fixé en bas de l'écran. */
+@media (width < 45rem) {
+  .panel {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-5);
+    border-left: 0;
+  }
+
+  .panel-title {
+    display: none;
+  }
+
+  .settings-summary {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 6px 6px var(--space-3);
+    border: 1px dashed var(--color-text);
+    font-size: var(--text-label);
+
+    & p {
+      margin: 0;
+    }
+  }
+
+  .panel-body,
+  .panel-secondary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .panel:not(.panel--open) :is(.panel-body, .panel-secondary) {
+    display: none;
+  }
+
+  /* Le total figure déjà dans l'en-tête de la liste. */
+  .panel-gain {
+    display: none;
+  }
+
+  .panel-actions {
+    margin-top: 0;
+  }
+
+  .panel-download {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    display: block;
+    padding: var(--space-3) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+    border-top: var(--border);
+    background: var(--color-background);
+
+    & .button {
+      width: 100%;
+      min-height: 52px;
+    }
+  }
 }

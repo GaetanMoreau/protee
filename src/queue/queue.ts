@@ -257,7 +257,7 @@ export class Queue {
           const detail = error instanceof Error ? error.message : String(error);
           const message =
             kind === 'offline'
-              ? `Hors ligne : l’encodeur ${outputFormats[format].label} n’est pas encore sur cet ordinateur. Il se télécharge une fois, en ligne.`
+              ? `Hors ligne : l’encodeur ${outputFormats[format].label} n’est pas encore sur cet appareil. Il se télécharge une fois, en ligne.`
               : kind === 'other'
                 ? `${messages.other} : ${detail}.`
                 : messages[kind];

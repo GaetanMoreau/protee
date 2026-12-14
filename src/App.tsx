@@ -60,7 +60,7 @@ export function App() {
   return (
     <>
       <Header current={compared?.file.name} />
-      <main className="workspace">
+      <main className={compared ? 'workspace' : 'workspace workspace--list'}>
         {compared ? (
           <>
             <Comparison key={compared.id} item={compared} settings={settings} />
@@ -73,9 +73,19 @@ export function App() {
           </>
         ) : (
           <>
-            <section className="images" aria-label="Images">
+            {/* Réglages entre l'ajout et la liste : sur téléphone, ils s'affichent dans cet ordre. */}
+            <div className="intake">
               <Dropzone onFiles={(files) => { queue.add(files, settings); }} />
               {items.length === 0 && (online ? <Commitments /> : <OfflineNotice cached={cachedFormats} />)}
+            </div>
+            <SettingsPanel
+              settings={settings}
+              onChange={setSettings}
+              items={items}
+              queue={queue}
+              downloadNames={downloadNames}
+            />
+            <section className="images" aria-label="Images">
               {items.length > 0 && (
                 <ImageList
                   items={items}
@@ -86,16 +96,9 @@ export function App() {
                 />
               )}
               <p className="privacy-note">
-                Vos images ne quittent pas cet ordinateur. Vérifiez-le : outils de développement, onglet Réseau.
+                Vos images ne quittent pas cet appareil. Vérifiez-le : outils de développement, onglet Réseau.
               </p>
             </section>
-            <SettingsPanel
-              settings={settings}
-              onChange={setSettings}
-              items={items}
-              queue={queue}
-              downloadNames={downloadNames}
-            />
           </>
         )}
       </main>

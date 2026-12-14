@@ -38,6 +38,37 @@
   text-underline-offset: 3px;
 }
 
+.dropzone-button {
+  display: none;
+}
+
+/* Sur téléphone, pas de glisser-déposer : un bouton d'ajout, damier en petit. */
+@media (width < 45rem) {
+  .dropzone {
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    margin: var(--space-4) var(--space-4) 0;
+    padding: 0;
+    border: var(--border);
+    background-size: 16px 16px;
+
+    &:has(:focus-visible) {
+      outline-offset: 2px;
+    }
+  }
+
+  .dropzone-title,
+  .dropzone-hint {
+    display: none;
+  }
+
+  .dropzone > .dropzone-button {
+    display: block;
+    font-weight: 700;
+  }
+}
+
 /* Survol de fichiers : toute la page devient la zone de dépôt. Le calque laisse passer les
    événements de glisser-déposer vers la page, qui reçoit le dépôt. */
 .drop-overlay {
@@ -96,5 +127,16 @@
 
   & li + li {
     border-left: var(--border-soft);
+  }
+
+  @media (width < 45rem) {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--space-4);
+    border-top: var(--border);
+
+    & li + li {
+      border-top: var(--border-soft);
+      border-left: 0;
+    }
   }
 }
